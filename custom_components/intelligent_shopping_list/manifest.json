@@ -1,0 +1,24 @@
+{
+  "domain": "intelligent_shopping_list",
+  "name": "Intelligent Shopping List",
+  "after_dependencies": [
+    "lovelace"
+  ],
+  "categories": [
+    "productivity_information.shopping_groceries"
+  ],
+  "codeowners": [
+    "@kasperstorm77"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/kasperstorm77/intelligent_shopping_list",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/kasperstorm77/intelligent_shopping_list/issues",
+  "requirements": [],
+  "version": "3.8.1"
+}

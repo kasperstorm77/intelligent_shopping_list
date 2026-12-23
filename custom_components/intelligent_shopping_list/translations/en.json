@@ -1,0 +1,116 @@
+{
+  "title": "Intelligent Shopping List",
+  "config": {
+    "abort": {
+      "already_configured": "A list with this name already exists.",
+      "ai_already_configured": "OpenRouter AI has already been added."
+    },
+    "error": {
+      "invalid_name": "Please choose a non-empty name.",
+      "invalid_auth": "OpenRouter rejected this API key.",
+      "cannot_connect": "Could not reach OpenRouter to check the key. Try again.",
+      "api_key_required": "An API key is required.",
+      "unknown_model": "OpenRouter has no model with this ID.",
+      "invalid_group_entry": "Every entry must look like \"Key|value, value, value\" with a key and at least one value.",
+      "duplicate_group_key": "Each key can only be used once."
+    },
+    "step": {
+      "user": {
+        "title": "What do you want to add?",
+        "description": "Shopping lists work on their own. OpenRouter AI is optional and only powers the \"AI sort\" button.",
+        "menu_options": {
+          "list": "Shopping list",
+          "openrouter_ai": "OpenRouter AI (optional, for AI sort)"
+        }
+      },
+      "list": {
+        "title": "New shopping list",
+        "description": "Each list is independent: its own items, quick-add tiles and recipes.",
+        "data": {
+          "name": "List name",
+          "language": "Card language"
+        },
+        "data_description": {
+          "name": "For example Groceries. You pick the list by this name in the cards.",
+          "language": "Language of the cards' texts for this list. Automatic uses each viewer's Home Assistant language. A card can override it."
+        },
+        "submit": "Create"
+      },
+      "openrouter_ai": {
+        "title": "OpenRouter AI",
+        "description": "Powers the \"AI sort\" button on the shopping-list cards. Set it up once; any list can use it.",
+        "data": {
+          "api_key": "API key",
+          "model": "Model",
+          "groups": "Keys and groups",
+          "instruction": "Instruction"
+        },
+        "data_description": {
+          "api_key": "Your OpenRouter API key (openrouter.ai → Keys).",
+          "model": "Suggested models are loaded from OpenRouter. You can also type any OpenRouter model ID.",
+          "groups": "One entry per key, as Key|value, value, value. Example: Supermarket|Fruit & vegetables, Bread, Dairy. The key is chosen in the card's settings; items are grouped in the order of its values, and items that match no value go last.",
+          "instruction": "The instruction the model is called with. {key_token} is replaced by the key selected on the card and {values_token} by that key's values, comma-separated. Leave empty to restore the default."
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "invalid_auth": "OpenRouter rejected this API key.",
+      "cannot_connect": "Could not reach OpenRouter to check the key. Try again.",
+      "api_key_required": "An API key is required.",
+      "unknown_model": "OpenRouter has no model with this ID.",
+      "invalid_group_entry": "Every entry must look like \"Key|value, value, value\" with a key and at least one value.",
+      "duplicate_group_key": "Each key can only be used once."
+    },
+    "step": {
+      "init": {
+        "title": "List settings",
+        "description": "List ID: {list_id}",
+        "data": {
+          "language": "Card language",
+          "undo_limit": "Undo history",
+          "auto_register_resource": "Auto-register the Lovelace card resource"
+        },
+        "data_description": {
+          "language": "Language of the cards' texts for this list. Automatic uses each viewer's Home Assistant language. A card can override it.",
+          "undo_limit": "How many actions the undo button can revert (check-offs, renames, quick-adds, recipe adds). Kept in memory; a restart clears it.",
+          "auto_register_resource": "Adds the bundled cards to the dashboard resources automatically. Turn off if you manage resources yourself."
+        }
+      },
+      "openrouter_ai": {
+        "title": "OpenRouter AI",
+        "description": "Powers the \"AI sort\" button on the shopping-list cards, for every list. Saved API key: {key_status}",
+        "data": {
+          "api_key": "API key",
+          "model": "Model",
+          "groups": "Keys and groups",
+          "instruction": "Instruction"
+        },
+        "data_description": {
+          "api_key": "Leave empty to keep the saved key.",
+          "model": "Suggested models are loaded from OpenRouter. You can also type any OpenRouter model ID.",
+          "groups": "One entry per key, as Key|value, value, value. Example: Supermarket|Fruit & vegetables, Bread, Dairy. The key is chosen in the card's settings; items are grouped in the order of its values, and items that match no value go last.",
+          "instruction": "The instruction the model is called with. {key_token} is replaced by the key selected on the card and {values_token} by that key's values, comma-separated. Leave empty to restore the default."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Automatic (viewer's Home Assistant language)",
+        "da": "Dansk",
+        "en": "English"
+      }
+    }
+  },
+  "exceptions": {
+    "openrouter_error": {
+      "message": "OpenRouter reported an error: {detail}"
+    },
+    "load_failed": {
+      "message": "Could not load the list from {path}: {error}"
+    }
+  }
+}

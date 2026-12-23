@@ -1,0 +1,216 @@
+"""OpenRouter AI: its own entry, the import from 3.7.0, and AI sort."""
+
+import json
+
+from homeassistant.config_entries import SOURCE_USER
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.components.diagnostics import (
+    get_diagnostics_for_config_entry,
+)
+
+from custom_components.intelligent_shopping_list.const import (
+    DEFAULT_AI_INSTRUCTION,
+    DEFAULT_AI_MODEL,
+    DOMAIN,
+    ENTRY_TYPE_AI,
+    LEGACY_AI_STORAGE_KEY,
+    OPENROUTER_API_BASE,
+)
+
+L = {"list_id": "groceries"}
+LEGACY = {
+    "api_key": "sk-legacy-1234",
+    "model": "a/b",
+    "instruction": "Sort for {key}: {values}",
+    "groups": ["Shop|Veg, Dairy"],
+}
+
+
+def ai_entries(hass):
+    return [
+        e
+        for e in hass.config_entries.async_entries(DOMAIN)
+        if e.data.get("entry_type") == ENTRY_TYPE_AI
+    ]
+
+
+def add_ai(hass, **data):
+    values = {**LEGACY, **data}
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="OpenRouter AI",
+        unique_id=ENTRY_TYPE_AI,
+        data={"entry_type": ENTRY_TYPE_AI, "api_key": values.pop("api_key")},
+        options=values,
+        version=1,
+        minor_version=2,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def test_legacy_settings_become_an_entry(hass, hass_storage, make_list, ws) -> None:
+    hass_storage[LEGACY_AI_STORAGE_KEY] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": LEGACY_AI_STORAGE_KEY,
+        "data": LEGACY,
+    }
+    entry = await make_list()
+    before = (dict(entry.data), dict(entry.options), entry.minor_version)
+
+    (ai,) = ai_entries(hass)
+    assert {**ai.options, "api_key": ai.data["api_key"]} == LEGACY
+    assert (dict(entry.data), dict(entry.options), entry.minor_version) == before
+    # Kept until the entry has survived a restart.
+    assert LEGACY_AI_STORAGE_KEY in hass_storage
+    assert (await ws("ai/config"))["result"] == {
+        "configured": True,
+        "model": "a/b",
+        "keys": ["Shop"],
+        "groups": {"Shop": ["Veg", "Dairy"]},
+    }
+    await hass.config_entries.async_remove(ai.entry_id)
+    assert LEGACY_AI_STORAGE_KEY not in hass_storage
+    assert (await ws("ai/config"))["result"]["configured"] is False
+
+
+async def test_legacy_file_is_dropped_on_the_next_start(hass, hass_storage, make_list) -> None:
+    hass_storage[LEGACY_AI_STORAGE_KEY] = {
+        "version": 1,
+        "key": LEGACY_AI_STORAGE_KEY,
+        "data": {**LEGACY, "api_key": "old"},
+    }
+    add_ai(hass)
+    await make_list()
+    assert LEGACY_AI_STORAGE_KEY not in hass_storage
+    assert [e.data["api_key"] for e in ai_entries(hass)] == ["sk-legacy-1234"]
+
+
+async def test_lists_need_no_ai(hass, make_list, ws) -> None:
+    await make_list()
+    assert ai_entries(hass) == []
+    await ws("add", summary="Milk", **L)
+    res = await ws("ai_sort", key="Shop", **L)
+    assert res["error"]["code"] == "not_configured"
+
+
+async def test_add_flow(hass, make_list, openrouter) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["list", ENTRY_TYPE_AI]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": ENTRY_TYPE_AI}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"api_key": "sk-1", "model": "no/such", "groups": ["bad"]}
+    )
+    assert result["errors"] == {
+        "model": "unknown_model",
+        "groups": "invalid_group_entry",
+    }
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"api_key": "sk-1", "model": DEFAULT_AI_MODEL, "groups": ["Shop|a, b"]},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {"entry_type": ENTRY_TYPE_AI, "api_key": "sk-1"}
+    assert result["options"]["instruction"] == DEFAULT_AI_INSTRUCTION
+
+    # From now on "Add" means a list: there can be only one OpenRouter AI.
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "list")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Weekly shop", "language": "en"}
+    )
+    assert result["data"] == {"name": "Weekly shop", "storage_key": "weekly_shop"}
+
+
+async def test_options_are_separate(hass, make_list, openrouter) -> None:
+    entry = await make_list()
+    ai = add_ai(hass)
+    assert await hass.config_entries.async_setup(ai.entry_id)
+
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    assert (form["type"], form["step_id"]) == (FlowResultType.FORM, "init")
+    assert [str(k) for k in form["data_schema"].schema] == [
+        "language",
+        "undo_limit",
+        "auto_register_resource",
+    ]
+    await hass.config_entries.options.async_configure(
+        form["flow_id"],
+        {"language": "en", "undo_limit": 5, "auto_register_resource": True},
+    )
+    assert entry.options["undo_limit"] == 5
+
+    form = await hass.config_entries.options.async_init(ai.entry_id)
+    assert form["step_id"] == ENTRY_TYPE_AI
+    assert LEGACY["api_key"] not in str(form["data_schema"].schema)
+    # A blank key keeps the saved one; a blank instruction restores the default.
+    await hass.config_entries.options.async_configure(
+        form["flow_id"], {"model": "a/b", "groups": ["Other|x"]}
+    )
+    assert ai.data["api_key"] == LEGACY["api_key"]
+    assert ai.options["groups"] == ["Other|x"]
+    assert ai.options["instruction"] == DEFAULT_AI_INSTRUCTION
+
+
+async def test_ai_sort_only_reorders(hass, make_list, ws, openrouter) -> None:
+    await make_list()
+    ai = add_ai(hass)
+    assert await hass.config_entries.async_setup(ai.entry_id)
+    for name in ("Milk", "Mystery", "2× Carrot"):
+        await ws("add", summary=name, **L)
+    answer = {"items": [{"id": 0, "group": "Dairy"}, {"id": 1, "group": None}, {"id": 2, "group": "veg"}]}
+    openrouter.post(
+        f"{OPENROUTER_API_BASE}/chat/completions",
+        json={"choices": [{"message": {"content": json.dumps(answer)}}]},
+    )
+    res = await ws("ai_sort", key="Shop", **L)
+    assert res["result"] == {"sorted": 3, "matched": 2, "unmatched": 1}
+    sent = openrouter.mock_calls[-1][2]
+    assert "Shop: Veg, Dairy" in sent["messages"][0]["content"]
+    assert "2×" not in sent["messages"][1]["content"]
+    manager = hass.data[DOMAIN]["managers"]["groceries"]
+    assert [i["summary"] for i in manager.items] == ["2× Carrot", "Milk", "Mystery"]
+
+
+async def test_diagnostics(hass, hass_client, make_list, ws) -> None:
+    entry = await make_list()
+    ai = add_ai(hass)
+    assert await hass.config_entries.async_setup(ai.entry_id)
+    await ws("add", summary="Secret item", **L)
+    data = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    assert data["list"]["items"] == 1
+    assert "ai" not in data
+    assert "Secret item" not in str(data)
+    data = await get_diagnostics_for_config_entry(hass, hass_client, ai)
+    assert data["ai"] == {"configured": True, "keys": ["Shop"]}
+    assert LEGACY["api_key"] not in str(data)
+
+
+async def test_openrouter_error_carries_its_detail(hass, make_list, ws, openrouter) -> None:
+    add_ai(hass)
+    await make_list()
+    await ws("add", summary="Milk", **L)
+    openrouter.post(
+        f"{OPENROUTER_API_BASE}/chat/completions",
+        status=503,
+        json={"error": {"message": "overloaded"}},
+    )
+    error = (await ws("ai_sort", key="Shop", **L))["error"]
+    assert error["code"] == "openrouter_error"
+    assert error["translation_placeholders"] == {"detail": "HTTP 503: overloaded"}
+
+
+async def test_options_point_out_a_model_that_is_gone(hass, make_list, openrouter) -> None:
+    entry = add_ai(hass, model="no/longer-there")
+    await make_list()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["errors"] == {"model": "unknown_model"}

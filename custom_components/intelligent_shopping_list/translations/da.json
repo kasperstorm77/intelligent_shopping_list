@@ -1,0 +1,116 @@
+{
+  "title": "Intelligent Shopping List",
+  "config": {
+    "abort": {
+      "already_configured": "Der findes allerede en liste med det navn.",
+      "ai_already_configured": "OpenRouter AI er allerede tilføjet."
+    },
+    "error": {
+      "invalid_name": "Vælg et navn, der ikke er tomt.",
+      "invalid_auth": "OpenRouter afviste API-nøglen.",
+      "cannot_connect": "Kunne ikke kontakte OpenRouter for at tjekke nøglen. Prøv igen.",
+      "api_key_required": "Der skal bruges en API-nøgle.",
+      "unknown_model": "OpenRouter har ingen model med dette ID.",
+      "invalid_group_entry": "Hver linje skal se ud som \"Nøgle|værdi, værdi, værdi\" med en nøgle og mindst én værdi.",
+      "duplicate_group_key": "Hver nøgle må kun bruges én gang."
+    },
+    "step": {
+      "user": {
+        "title": "Hvad vil du tilføje?",
+        "description": "Indkøbslister fungerer helt for sig selv. OpenRouter AI er valgfrit og bruges kun af knappen \"AI-sortering\".",
+        "menu_options": {
+          "list": "Indkøbsliste",
+          "openrouter_ai": "OpenRouter AI (valgfrit, til AI-sortering)"
+        }
+      },
+      "list": {
+        "title": "Ny indkøbsliste",
+        "description": "Hver liste er selvstændig: sine egne varer, hurtig-tilføj-felter og opskrifter.",
+        "data": {
+          "name": "Listens navn",
+          "language": "Kortenes sprog"
+        },
+        "data_description": {
+          "name": "For eksempel Dagligvarer. Du vælger listen med dette navn i kortene.",
+          "language": "Sproget på kortenes tekster for denne liste. Automatisk bruger hver brugers Home Assistant-sprog. Et kort kan vælge sit eget."
+        },
+        "submit": "Opret"
+      },
+      "openrouter_ai": {
+        "title": "OpenRouter AI",
+        "description": "Bruges af knappen \"AI-sortering\" på indkøbslistekortene. Sættes op én gang; alle lister kan bruge det.",
+        "data": {
+          "api_key": "API-nøgle",
+          "model": "Model",
+          "groups": "Nøgler og grupper",
+          "instruction": "Instruktion"
+        },
+        "data_description": {
+          "api_key": "Din OpenRouter API-nøgle (openrouter.ai → Keys).",
+          "model": "Forslagene hentes fra OpenRouter. Du kan også skrive et hvilket som helst OpenRouter model-ID.",
+          "groups": "Én linje pr. nøgle, som Nøgle|værdi, værdi, værdi. Eksempel: Supermarked|Frugt & grønt, Brød, Mejeri. Nøglen vælges i kortets indstillinger; varerne grupperes i værdiernes rækkefølge, og varer uden match lægges sidst.",
+          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af den nøgle, der er valgt på kortet, og {values_token} af nøglens værdier, kommasepareret. Lad feltet være tomt for at gendanne standarden."
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "invalid_auth": "OpenRouter afviste API-nøglen.",
+      "cannot_connect": "Kunne ikke kontakte OpenRouter for at tjekke nøglen. Prøv igen.",
+      "api_key_required": "Der skal bruges en API-nøgle.",
+      "unknown_model": "OpenRouter har ingen model med dette ID.",
+      "invalid_group_entry": "Hver linje skal se ud som \"Nøgle|værdi, værdi, værdi\" med en nøgle og mindst én værdi.",
+      "duplicate_group_key": "Hver nøgle må kun bruges én gang."
+    },
+    "step": {
+      "init": {
+        "title": "Listens indstillinger",
+        "description": "Liste-ID: {list_id}",
+        "data": {
+          "language": "Kortenes sprog",
+          "undo_limit": "Fortryd-historik",
+          "auto_register_resource": "Registrér Lovelace-kortets ressource automatisk"
+        },
+        "data_description": {
+          "language": "Sproget på kortenes tekster for denne liste. Automatisk bruger hver brugers Home Assistant-sprog. Et kort kan vælge sit eget.",
+          "undo_limit": "Hvor mange handlinger fortryd-knappen kan rulle tilbage (afkrydsninger, omdøbninger, hurtig-tilføj, opskrifter). Holdes i hukommelsen; en genstart rydder den.",
+          "auto_register_resource": "Tilføjer de medfølgende kort til dashboardets ressourcer automatisk. Slå fra, hvis du selv styrer ressourcerne."
+        }
+      },
+      "openrouter_ai": {
+        "title": "OpenRouter AI",
+        "description": "Bruges af knappen \"AI-sortering\" på indkøbslistekortene, for alle lister. Gemt API-nøgle: {key_status}",
+        "data": {
+          "api_key": "API-nøgle",
+          "model": "Model",
+          "groups": "Nøgler og grupper",
+          "instruction": "Instruktion"
+        },
+        "data_description": {
+          "api_key": "Lad feltet være tomt for at beholde den gemte nøgle.",
+          "model": "Forslagene hentes fra OpenRouter. Du kan også skrive et hvilket som helst OpenRouter model-ID.",
+          "groups": "Én linje pr. nøgle, som Nøgle|værdi, værdi, værdi. Eksempel: Supermarked|Frugt & grønt, Brød, Mejeri. Nøglen vælges i kortets indstillinger; varerne grupperes i værdiernes rækkefølge, og varer uden match lægges sidst.",
+          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af den nøgle, der er valgt på kortet, og {values_token} af nøglens værdier, kommasepareret. Lad feltet være tomt for at gendanne standarden."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Automatisk (brugerens Home Assistant-sprog)",
+        "da": "Dansk",
+        "en": "English"
+      }
+    }
+  },
+  "exceptions": {
+    "openrouter_error": {
+      "message": "OpenRouter meldte en fejl: {detail}"
+    },
+    "load_failed": {
+      "message": "Kunne ikke indlæse listen fra {path}: {error}"
+    }
+  }
+}
