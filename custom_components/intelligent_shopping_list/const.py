@@ -92,7 +92,6 @@ REMOVED_SHOPS_MAX = 100
 # What the cards of one list show of its shop
 CONF_SHOP = "shop"
 CONF_AI_SORT = "ai_sort"
-CONF_SHOW_SECTIONS = "show_sections"  # only for apps; the cards show none
 
 OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
 

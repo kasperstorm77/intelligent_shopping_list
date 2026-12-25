@@ -10,11 +10,6 @@ Schema (v2):
       "quick_add":  [ {uid, name, icon, color}, ... ],
       "recipes":    [ {uid, name, icon, color, ingredients: [...]}, ... ],
       "cleared":    "2026-12-25",  # when completed items were last cleared
-      "sections":   { shop: { item name: {section, manual?, rev} } }
-                      # where in a shop an item belongs, by its name in lower
-                      # case, so it is remembered for next time. manual: put
-                      # there by hand; AI sort leaves it alone. rev: when
-                      # the section last changed.
       "rev":        1798210000000, # grows with every change: ms since 1970
       "removed":    { uid: {rev, done} },  # no longer on the list; done: it
                       # was checked off. Limited, see const.py.
@@ -77,11 +72,6 @@ class IntelligentShoppingListStore:
                 i for i in data.get("recipes", []) if isinstance(i, dict)
             ],
             "cleared": data.get("cleared"),
-            "sections": {
-                shop: places
-                for shop, places in (data.get("sections") or {}).items()
-                if isinstance(places, dict)
-            },
             "rev": data.get("rev"),
             "removed": dict(data.get("removed") or {}),
             "removed_from": data.get("removed_from"),
@@ -93,7 +83,6 @@ class IntelligentShoppingListStore:
             "quick_add": list(data.get("quick_add", [])),
             "recipes": list(data.get("recipes", [])),
             "cleared": data.get("cleared"),
-            "sections": dict(data.get("sections") or {}),
             "rev": data.get("rev"),
             "removed": dict(data.get("removed") or {}),
             "removed_from": data.get("removed_from"),

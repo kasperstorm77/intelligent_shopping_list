@@ -44,7 +44,6 @@ from .const import (
     CONF_AI_SORT,
     CONF_ENTRY_TYPE,
     CONF_SHOP,
-    CONF_SHOW_SECTIONS,
     DEFAULT_AI_GROUPS,
     DEFAULT_AI_INSTRUCTION,
     DEFAULT_AI_MODEL,
@@ -191,7 +190,7 @@ class AiSettings:
     model: str = DEFAULT_AI_MODEL
     instruction: str = DEFAULT_AI_INSTRUCTION
     group_entries: list[str] = field(default_factory=lambda: list(DEFAULT_AI_GROUPS))
-    # {list ID: {"shop", "ai_sort", "show_sections"}}: what the cards of a
+    # {list ID: {"shop", "ai_sort"}}: what the cards of a
     # list show. A list that was never set up is not in here.
     lists: dict[str, dict[str, Any]] = field(default_factory=dict)
     # {old name: name now} of shops, for devices that were offline meanwhile.
@@ -274,7 +273,6 @@ class AiSettings:
         return {
             CONF_SHOP: shop if shop in self.groups else "",
             CONF_AI_SORT: bool(setup.get(CONF_AI_SORT)),
-            CONF_SHOW_SECTIONS: bool(setup.get(CONF_SHOW_SECTIONS)),
         }
 
     def with_list(self, list_id: str, setup: dict[str, Any] | None) -> AiSettings:

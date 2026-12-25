@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -85,7 +84,6 @@ from .const import (
     CONF_NAME,
     CONF_SHOP,
     CONF_SHOW_COMPLETED,
-    CONF_SHOW_SECTIONS,
     CONF_STORAGE_KEY,
     CONF_UNDO_LIMIT,
     CONFIG_ENTRY_MINOR_VERSION,
@@ -148,8 +146,6 @@ class ListManager:
     recipes: list[dict[str, Any]] = field(default_factory=list)
     subscribers: list[Callable[[dict[str, Any]], None]] = field(default_factory=list)
     cleared: str | None = None  # date completed items were last cleared
-    # {shop: {item name: {"section", "manual"?, "rev"}}}, see store.py
-    sections: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
     # The shops, and which one this list is sorted for
     settings: Callable[[], AiSettings] = lambda: AiSettings(group_entries=[])
     # For devices that sync with the list, see store.py
@@ -158,8 +154,6 @@ class ListManager:
     removed_from: int = 0
     # {uid: (summary, status)} at the last change, to see what the next one did
     _seen: dict[str, tuple[Any, Any]] = field(default_factory=dict)
-    # {(shop, item name): (section, rev)}, likewise
-    _seen_places: dict[tuple[str, str], tuple[Any, int]] = field(default_factory=dict)
     ai_busy: bool = False
     # Newest last. Entries:
     #   {"kind": "restore", "old": {uid: {field: old value or None}}, "info"}
@@ -181,26 +175,8 @@ class ListManager:
     # Snapshot / persistence / pub-sub
     # ------------------------------------------------------------------
 
-    def _sections_of(
-        self, item: dict[str, Any], shops: dict[str, list[str]]
-    ) -> dict[str, str]:
-        """The item's section per shop; one that was deleted doesn't count."""
-        name = _name_key(item["name"])
-        found = {
-            shop: (self.sections.get(shop, {}).get(name) or {}).get("section")
-            for shop in shops
-        }
-        return {shop: sec for shop, sec in found.items() if sec in shops[shop]}
-
-    def _sections_rev(self, item: dict[str, Any]) -> int | None:
-        """When the item last got another section; None if it never had one."""
-        name = _name_key(item["name"])
-        revs = [p[name]["rev"] for p in self.sections.values() if name in p]
-        return max(revs, default=None)
-
     def snapshot(self) -> dict[str, Any]:
         settings = self.settings()
-        shops = settings.groups
         return {
             "name": self.name,
             "language": self.language,
@@ -211,7 +187,7 @@ class ListManager:
             # Only for subscriptions that ask for them, see ws_subscribe.
             "removed": self.removed,
             "removed_from": self.removed_from,
-            "sections": shops,
+            "sections": settings.groups,
             "shops_renamed": settings.renamed,
             # None: there are no shops here, as OpenRouter AI isn't set up (or
             # not yet, while Home Assistant starts).
@@ -221,15 +197,7 @@ class ListManager:
                 settings.removed_from if settings.configured else None
             ),
             "shop_setup": settings.list_setup(self.storage_key),
-            "items": [
-                {
-                    **i,
-                    **({"sections": found} if found else {}),
-                    **({"sections_rev": rev} if rev else {}),
-                }
-                for i in self.items
-                for found, rev in [(self._sections_of(i, shops), self._sections_rev(i))]
-            ],
+            "items": [dict(i) for i in self.items],
             # Tiles and ingredients are stored as text and split here, so the
             # cards show them the same way as items on the list.
             "quick_add": [
@@ -283,31 +251,13 @@ class ListManager:
             for item in self.items:
                 item["rev"] = rev
         self._seen = self._state()
-        no_rev = [p for _, p in self._places() if "rev" not in p]
-        for place in no_rev:
-            place["rev"] = rev
-        self._seen_places = self._places_state()
-        return not known or bool(no_rev)
+        return not known
 
     def _state(self) -> dict[str, tuple[Any, Any]]:
         return {i["uid"]: (i.get("summary"), i.get("status")) for i in self.items}
 
-    def _places(self) -> list[tuple[tuple[str, str], dict[str, Any]]]:
-        return [
-            ((shop, name), place)
-            for shop, places in self.sections.items()
-            for name, place in places.items()
-        ]
-
-    def _places_state(self) -> dict[tuple[str, str], tuple[Any, int]]:
-        return {key: (p["section"], p["rev"]) for key, p in self._places()}
-
     def _stamp(self) -> None:
         rev = self.next_rev()
-        for key, place in self._places():
-            section, since = self._seen_places.get(key, (None, 0))
-            place["rev"] = since if since and section == place["section"] else rev
-        self._seen_places = self._places_state()
         now = self._state()
         for item in self.items:
             if self._seen.get(item["uid"]) != now[item["uid"]]:
@@ -333,7 +283,6 @@ class ListManager:
                 "quick_add": self.quick_add,
                 "recipes": self.recipes,
                 "cleared": self.cleared,
-                "sections": self.sections,
                 "rev": self.rev,
                 "removed": self.removed,
                 "removed_from": self.removed_from,
@@ -644,12 +593,7 @@ class ListManager:
         return len(new)
 
     async def move_items(
-        self,
-        uids: list[str],
-        before_uid: str | None = None,
-        *,
-        shop: str | None = None,
-        section: str | None = None,
+        self, uids: list[str], before_uid: str | None = None
     ) -> bool:
         """Move the items `uids` so they sit directly before `before_uid`.
 
@@ -657,20 +601,8 @@ class ListManager:
         neighbour (rather than an absolute index) stays correct when the
         card hides completed items or another client edits concurrently.
         One of their own uids leaves them where they are.
-
-        With `shop`, they also belong in that shop's `section` from now on
-        (None: in none), and so does everything else with their name.
         """
-        changed = False
-        if shop is not None:
-            places = self.sections.setdefault(shop, {})
-            place = {"section": section, "manual": True}
-            for item in self.items:
-                if item.get("uid") in uids:
-                    name = _name_key(item["name"])
-                    changed = changed or places.get(name) != place
-                    places[name] = place
-        return await self._move("items", uids, before_uid, changed=changed)
+        return await self._move("items", uids, before_uid)
 
     async def move_quick_add(self, uid: str, before_uid: str | None = None) -> bool:
         return await self._move("quick_add", [uid], before_uid)
@@ -679,12 +611,7 @@ class ListManager:
         return await self._move("recipes", [uid], before_uid)
 
     async def _move(
-        self,
-        kind: str,
-        uids: list[str],
-        before_uid: str | None,
-        *,
-        changed: bool = False,
+        self, kind: str, uids: list[str], before_uid: str | None
     ) -> bool:
         current: list[dict[str, Any]] = getattr(self, kind)
         moving = [i for i in current if i.get("uid") in uids]
@@ -699,17 +626,14 @@ class ListManager:
             rest[idx:idx] = moving
             if [i.get("uid") for i in rest] != [i.get("uid") for i in current]:
                 setattr(self, kind, rest)
-                changed = True
-        if changed:
-            await self._persist()
+                await self._persist()
         return True
 
     async def ai_sort(self, hass: HomeAssistant, key: str) -> dict[str, int]:
         """Group the open items by `key`'s values using the OpenRouter model.
 
-        Only the order changes, and the sections are remembered. What was put
-        in a section by hand stays there; the model classifies the rest. The
-        reorder itself is deterministic and verified before saving (see
+        Only the order changes; the groups themselves are not kept. The
+        reorder is deterministic and verified before saving (see
         `_apply_group_order`).
         """
         if self.ai_busy:
@@ -719,46 +643,23 @@ class ListManager:
             settings = async_get_ai_settings(hass)
             groups = settings.groups.get(key) or []
 
-            def by_hand(name: str) -> bool:
-                place = self.sections.get(key, {}).get(name) or {}
-                return bool(place.get("manual")) and (
-                    place["section"] is None or place["section"] in groups
-                )
-
             # The amount ("2× Mælk") is noise for classification, and a name
             # is only asked about once.
             names: dict[str, str] = {}
             for i in self.items:
                 if i.get("status") != "completed":
                     names.setdefault(_name_key(i["name"]), i["name"])
-            asked = [n for n in names if not by_hand(n)]
-            by_index = await async_classify(
-                hass, settings, key, [names[n] for n in asked]
-            )
+            by_index = await async_classify(hass, settings, key, list(names.values()))
             # The list may have changed during the call; apply to what's
             # there now (new items simply count as unmatched).
-            places = self.sections.setdefault(key, {})
-            before = dict(places)
-            for idx, group in by_index.items():
-                if by_hand(asked[idx]):
-                    continue
-                if group is None:
-                    places.pop(asked[idx], None)
-                else:
-                    places[asked[idx]] = {"section": groups[group]}
-            ranks = {
-                i["uid"]: groups.index(section)
-                for i in self.items
-                if (section := self._sections_of(i, {key: groups}).get(key))
-            }
-            return await self._apply_group_order(
-                ranks, len(groups), save=places != before
-            )
+            by_name = {name: by_index.get(n) for n, name in enumerate(names)}
+            ranks = {i["uid"]: by_name.get(_name_key(i["name"])) for i in self.items}
+            return await self._apply_group_order(ranks, len(groups))
         finally:
             self.ai_busy = False
 
     async def _apply_group_order(
-        self, ranks: dict[str, int | None], n_groups: int, *, save: bool = False
+        self, ranks: dict[str, int | None], n_groups: int
     ) -> dict[str, int]:
         """Stable-sort open items by group rank; unmatched (None/missing) last.
 
@@ -786,8 +687,6 @@ class ListManager:
         matched = sum(1 for i in active if ranks.get(i.get("uid")) is not None)
         if [i.get("uid") for i in after] != [i.get("uid") for i in before]:
             self.items = after
-            save = True
-        if save:
             await self._persist()
         return {
             "sorted": len(active),
@@ -995,38 +894,16 @@ def _notify_lists(hass: HomeAssistant) -> None:
         manager.notify()
 
 
-async def async_save_shops(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    settings: AiSettings,
-    old: str | None = None,
-    new: str = "",
-    renamed: dict[str, str] | None = None,
+@callback
+def async_save_shops(
+    hass: HomeAssistant, entry: ConfigEntry, settings: AiSettings
 ) -> None:
-    """Save the shops, and let the items come along on every list.
-
-    `old` and `new` are the shop's name before and after, and `renamed` is
-    {old section: new section}.
-    """
     before = AiSettings.from_mapping(entry.options)
     if settings.group_entries != before.group_entries:
         settings = settings.changed_from(before)
     hass.config_entries.async_update_entry(
         entry, options={**entry.options, **settings.options()}
     )
-    renamed = renamed or {}
-    for manager in list(_domain_data(hass)["managers"].values()):
-        before = manager.sections.get(old)
-        if not before:
-            continue
-        after = {
-            name: {**place, "section": renamed.get(place["section"], place["section"])}
-            for name, place in before.items()
-        }
-        if new != old or after != before:
-            del manager.sections[old]
-            manager.sections[new] = after
-            await manager._persist()
 
 
 async def _async_ai_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -1088,7 +965,6 @@ async def async_setup_entry(
         rev=int(data.get("rev") or 0),
         removed=dict(data.get("removed") or {}),
         removed_from=int(data.get("removed_from") or 0),
-        sections=dict(data.get("sections") or {}),
         settings=lambda: async_get_ai_settings(hass),
         subscribers=shared["subscribers"],
         undo_stack=shared["undo"],
@@ -1165,7 +1041,7 @@ async def async_remove_entry(
     if (ai := async_get_ai_entry(hass)) and key in ai.options.get(CONF_AI_LISTS, {}):
         # Or a new list with this name would start with the old one's shop.
         settings = AiSettings.from_mapping(ai.options).with_list(key, None)
-        await async_save_shops(hass, ai, settings)
+        async_save_shops(hass, ai, settings)
 
     def _unlink(p: Path) -> None:
         p.unlink(missing_ok=True)
@@ -1519,9 +1395,6 @@ async def ws_remove(hass, connection, msg):
         # Several, for a card row that stands for several items.
         vol.Required("uid"): vol.Any(str, [str]),
         vol.Optional("before_uid"): vol.Any(str, None),
-        # Also put it in this shop's section (null: in none).
-        vol.Optional("key"): str,
-        vol.Optional("section"): vol.Any(str, None),
     }
 )
 @websocket_api.async_response
@@ -1529,20 +1402,8 @@ async def ws_move(hass, connection, msg):
     manager = _ensure_manager(connection, msg, hass)
     if not manager:
         return
-    shop, section = msg.get("key"), msg.get("section")
-    if shop is not None:
-        names = manager.settings().groups.get(shop)
-        if names is None:
-            connection.send_error(msg["id"], "unknown_key", "No such shop")
-            return
-        if section is not None and section not in names:
-            connection.send_error(msg["id"], "invalid_section", "No such section")
-            return
     uids = [msg["uid"]] if isinstance(msg["uid"], str) else msg["uid"]
-    ok = await manager.move_items(
-        uids, msg.get("before_uid"), shop=shop, section=section
-    )
-    if not ok:
+    if not await manager.move_items(uids, msg.get("before_uid")):
         connection.send_error(msg["id"], "not_found", "Item not found")
         return
     connection.send_result(msg["id"])
@@ -1778,7 +1639,7 @@ async def ws_recipe_move(hass, connection, msg):
         vol.Required("key"): str,
         # All of the shop's sections, in order.
         vol.Required("sections"): [str],
-        # {old name: new name}, so items stay in a section that is renamed.
+        # {old name: new name}. Apps send it; nothing here depends on it.
         vol.Optional("renamed", default=dict): {str: str},
         vol.Optional("if_rev"): int,
     }
@@ -1801,7 +1662,7 @@ async def ws_sections_update(hass, connection, msg):
         if _shops_changed_since(connection, msg, settings):
             return
         changed = settings.with_shop(key, key, names)
-        await async_save_shops(hass, entry, changed, key, key, msg["renamed"])
+        async_save_shops(hass, entry, changed)
     _send_shop(hass, connection, msg, {"sections": names})
 
 
@@ -1864,7 +1725,7 @@ async def ws_shop_add(hass, connection, msg):
         )
         return
     else:
-        await async_save_shops(hass, entry, settings.with_shop(None, name, sections))
+        async_save_shops(hass, entry, settings.with_shop(None, name, sections))
     _send_shop(hass, connection, msg, {"key": name, "sections": sections})
 
 
@@ -1895,7 +1756,7 @@ async def ws_shop_rename(hass, connection, msg):
             if _shops_changed_since(connection, msg, settings):
                 return
             changed = settings.with_shop(key, name, settings.groups[key])
-            await async_save_shops(hass, entry, changed, key, name)
+            async_save_shops(hass, entry, changed)
     elif taken and settings.renamed.get(key) == taken:
         name = taken  # done already
     else:
@@ -1920,7 +1781,7 @@ async def ws_shop_remove(hass, connection, msg):
     if msg["key"] in settings.groups:
         if _shops_changed_since(connection, msg, settings):
             return
-        await async_save_shops(hass, entry, settings.without_shop(msg["key"]))
+        async_save_shops(hass, entry, settings.without_shop(msg["key"]))
     _send_shop(hass, connection, msg, {})
 
 
@@ -1930,7 +1791,6 @@ async def ws_shop_remove(hass, connection, msg):
         vol.Required("list_id"): str,
         vol.Required("shop"): str,  # "" for none
         vol.Optional(CONF_AI_SORT): bool,
-        vol.Optional(CONF_SHOW_SECTIONS): bool,
     }
 )
 @websocket_api.async_response
@@ -1946,13 +1806,10 @@ async def ws_shop_setup_update(hass, connection, msg):
     before = settings.list_setup(manager.storage_key) or {}
     setup = {
         CONF_SHOP: msg["shop"],
-        **{
-            key: msg.get(key, before.get(key, True))
-            for key in (CONF_AI_SORT, CONF_SHOW_SECTIONS)
-        },
+        CONF_AI_SORT: msg.get(CONF_AI_SORT, before.get(CONF_AI_SORT, True)),
     }
     if setup != before:
-        await async_save_shops(
+        async_save_shops(
             hass, entry, settings.with_list(manager.storage_key, setup)
         )
     connection.send_result(msg["id"], setup)

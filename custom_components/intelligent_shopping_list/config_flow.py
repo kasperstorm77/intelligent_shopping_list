@@ -370,11 +370,7 @@ CONF_SECTIONS = "sections"
 
 
 class SectionsSelector(ObjectSelector):
-    """Rows that can be added, renamed, deleted and dragged into order.
-
-    Each row carries `was`, its name when the form was opened, so that a
-    renamed section is recognised. The browser only returns it.
-    """
+    """Rows that can be added, renamed, deleted and dragged into order."""
 
     def __init__(self) -> None:
         name = {"selector": {"text": {}}, "required": True}
@@ -387,26 +383,10 @@ class SectionsSelector(ObjectSelector):
             )
         )
 
-    def __call__(self, data: Any) -> Any:
-        super().__call__([{"name": r.get("name")} for r in data])
-        return data
 
-
-def _read_sections(rows: list[dict[str, str]]) -> tuple[list[str] | None, dict[str, str]]:
-    """The names, and `{old name: new name}`. Commas add several at once."""
-    parts = [
-        ([p.strip() for p in row["name"].split(",") if p.strip()], row.get("was"))
-        for row in rows
-    ]
-    names = section_names(name for found, _ in parts for name in found)
-    if names is None:
-        return None, {}
-    # Two that got the same name are one section, with the items of both.
-    known = {name.lower(): name for name in names}
-    renamed = {
-        was: known[" ".join(found[0].split()).lower()] for found, was in parts if found and was
-    }
-    return names, {old: new for old, new in renamed.items() if old != new}
+def _read_sections(rows: list[dict[str, str]]) -> list[str] | None:
+    """The names; commas add several at once."""
+    return section_names(name for row in rows for name in row["name"].split(","))
 
 
 class OpenRouterAiOptionsFlow(OptionsFlow):
@@ -531,7 +511,7 @@ class OpenRouterAiOptionsFlow(OptionsFlow):
             if user_input.get(CONF_DELETE):
                 return await self._save(settings.without_shop(old))
             name = shop_name(user_input[CONF_NAME])
-            sections, renamed = _read_sections(user_input[CONF_SECTIONS])
+            sections = _read_sections(user_input[CONF_SECTIONS])
             if name is None:
                 errors[CONF_NAME] = "invalid_shop"
             elif settings.find_shop(name) not in (None, old):
@@ -539,9 +519,7 @@ class OpenRouterAiOptionsFlow(OptionsFlow):
             if sections is None:
                 errors[CONF_SECTIONS] = "no_sections"
             if not errors:
-                return await self._save(
-                    settings.with_shop(old, name, sections), old, name, renamed
-                )
+                return await self._save(settings.with_shop(old, name, sections))
 
         schema: dict[Any, Any] = {
             vol.Required(CONF_NAME): TextSelector(),
@@ -552,7 +530,7 @@ class OpenRouterAiOptionsFlow(OptionsFlow):
         saved = {
             CONF_NAME: old or "",
             CONF_SECTIONS: [
-                {"name": s, "was": s} for s in settings.groups.get(old or "", [])
+                {"name": s} for s in settings.groups.get(old or "", [])
             ],
         }
         return self.async_show_form(
@@ -563,15 +541,9 @@ class OpenRouterAiOptionsFlow(OptionsFlow):
             errors=errors,
         )
 
-    async def _save(
-        self,
-        settings: AiSettings,
-        old: str | None = None,
-        new: str = "",
-        renamed: dict[str, str] | None = None,
-    ) -> ConfigFlowResult:
+    async def _save(self, settings: AiSettings) -> ConfigFlowResult:
         entry = self.config_entry
-        await async_save_shops(self.hass, entry, settings, old, new, renamed)
+        async_save_shops(self.hass, entry, settings)
         return self.async_create_entry(title="", data=dict(entry.options))
 
     # --- the connection ---

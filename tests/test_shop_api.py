@@ -4,7 +4,7 @@ import pytest
 
 from .test_ai import open_ai
 from .test_lists import L
-from .test_sections import SHOP, add, answers, placed, shop  # noqa: F401
+from .test_sections import SHOP, add, shop  # noqa: F401
 from .test_shop_setup import edit_shop, fill, rows, snapshot
 
 
@@ -26,8 +26,6 @@ async def test_add(hass, shop, ws) -> None:
 
 
 async def test_rename(hass, shop, ws) -> None:
-    (milk,) = await add(ws, "Milk")
-    await ws("move", uid=milk, **SHOP, section="Dairy", **L)
     await ws("shop_setup/update", shop="Shop", **L)
     for _ in range(2):
         assert answer(await ws("shop/rename", key="Shop", name="Market")) == {"key": "Market"}
@@ -35,10 +33,8 @@ async def test_rename(hass, shop, ws) -> None:
     assert list(snap["sections"]) == ["Market", "Other shop"]
     assert snap["shop_setup"]["shop"] == "Market"
     assert snap["shops_renamed"] == {"Shop": "Market"}
-    assert placed(hass) == {"Milk": {"Market": "Dairy"}}
     # Only the case.
     assert answer(await ws("shop/rename", key="Market", name="MARKET")) == {"key": "MARKET"}
-    assert placed(hass) == {"Milk": {"MARKET": "Dairy"}}
 
 
 async def test_old_names_lead_to_the_new_one(hass, shop, ws) -> None:
@@ -60,29 +56,26 @@ async def test_old_names_lead_to_the_new_one(hass, shop, ws) -> None:
 
 
 async def test_remove(hass, shop, ws) -> None:
-    (milk,) = await add(ws, "Milk")
-    await ws("move", uid=milk, **SHOP, section="Dairy", **L)
     await ws("shop_setup/update", shop="Shop", **L)
     for _ in range(2):
         assert (await ws("shop/remove", key="Shop"))["success"]
     assert snapshot(hass)["shop_setup"]["shop"] == ""
     assert list(snapshot(hass)["sections"]) == ["Other shop"]
-    assert placed(hass) == {"Milk": None}
-    # Added again: the list still knows where things belong.
+    # Added again, with what it is given now.
     await ws("shop/add", name="Shop", sections=["Dairy"])
-    assert placed(hass) == {"Milk": {"Shop": "Dairy"}}
+    assert snapshot(hass)["sections"]["Shop"] == ["Dairy"]
 
 
 async def test_choose_the_shop_of_a_list(hass, make_list, shop, ws) -> None:
     await make_list("stock", "Stock")
-    res = await ws("shop_setup/update", shop="Shop", show_sections=False, **L)
-    assert res["result"] == {"shop": "Shop", "ai_sort": True, "show_sections": False}
+    res = await ws("shop_setup/update", shop="Shop", **L)
+    assert res["result"] == {"shop": "Shop", "ai_sort": True}
     # What is left out stays as it was.
     await ws("shop_setup/update", shop="Other shop", **L)
     await hass.async_block_till_done()
     rev = snapshot(hass)["rev"]
     res = await ws("shop_setup/update", shop="Other shop", **L)
-    assert res["result"] == {"shop": "Other shop", "ai_sort": True, "show_sections": False}
+    assert res["result"] == {"shop": "Other shop", "ai_sort": True}
     await hass.async_block_till_done()
     assert snapshot(hass)["rev"] == rev  # the second time changes nothing
     assert snapshot(hass, "stock")["shop_setup"] is None
@@ -177,41 +170,6 @@ async def test_no_shops_rev_without_openrouter(hass, shop) -> None:
     assert snapshot(hass)["shops_rev"] is not None
     assert await hass.config_entries.async_unload(shop.entry_id)
     assert snapshot(hass)["shops_rev"] is None
-
-
-async def test_sections_rev_of_an_item(hass, shop, ws, openrouter) -> None:
-    def revs() -> dict:
-        return {i["name"]: (i["rev"], i.get("sections_rev")) for i in snapshot(hass)["items"]}
-
-    milk, carrot = await add(ws, "Milk", "Carrot")
-    first = revs()
-    assert [r[1] for r in first.values()] == [None, None]
-
-    await ws("move", uid=milk, before_uid=milk, **SHOP, section="Dairy", **L)
-    second = revs()
-    assert second["Milk"][1] > first["Milk"][0]
-    assert second["Carrot"] == first["Carrot"]
-    # The item itself did not change: ticking it off with `if_rev` still works.
-    assert second["Milk"][0] == first["Milk"][0]
-
-    # AI sort: only what it puts in another section than before.
-    answers(openrouter, "Veg")
-    await ws("ai_sort", **SHOP, **L)
-    third = revs()
-    assert third["Carrot"][1] > second["Milk"][1]
-    assert third["Milk"] == second["Milk"]
-    answers(openrouter, "Veg")
-    await ws("ai_sort", **SHOP, **L)
-    assert revs() == third
-
-    await ws("sections/update", **SHOP, sections=["Veg", "Milk"], renamed={"Dairy": "Milk"})
-    fourth = revs()
-    assert fourth["Milk"][1] > third["Milk"][1]
-    assert fourth["Carrot"] == third["Carrot"]
-    # Kept over a restart.
-    entry = hass.config_entries.async_entries("intelligent_shopping_list")[0]
-    assert await hass.config_entries.async_reload(entry.entry_id)
-    assert revs() == fourth
 
 
 async def test_removed_shops_are_told(hass, shop, ws) -> None:

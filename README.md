@@ -295,7 +295,7 @@ All list commands take `{type, list_id, …}`; the cards use nothing else.
 | Command | Purpose |
 | --- | --- |
 | `intelligent_shopping_list/lists` | Lists with `name`, `language` and open `count`. |
-| `intelligent_shopping_list/subscribe` | Streams `{items, quick_add, recipes, undo, name, language, sections, shops_rev, shops_renamed, shops_removed, shops_removed_from, shop_setup}` snapshots. `sections` is every shop with its sections in order, `{shop: [section]}`; an item's own `sections` is `{shop: section}`. `shop_setup` is `{shop, ai_sort, show_sections}` for this list (`shop` is empty for none), or `null` if it was never set up; the cards don't use `show_sections`. |
+| `intelligent_shopping_list/subscribe` | Streams `{items, quick_add, recipes, undo, name, language, sections, shops_rev, shops_renamed, shops_removed, shops_removed_from, shop_setup}` snapshots. `sections` is every shop with its sections in order, `{shop: [section]}`; `shop_setup` is `{shop, ai_sort}` for this list (`shop` is empty for none), or `null` if it was never set up. |
 | `intelligent_shopping_list/add` | Add one item. |
 | `intelligent_shopping_list/add_or_increment` | Quick-add: add, or bump the count prefix. |
 | `intelligent_shopping_list/add_many` | Add many (`skip_duplicates`; `label` names it in the undo history). |
@@ -304,14 +304,14 @@ All list commands take `{type, list_id, …}`; the cards use nothing else.
 | `intelligent_shopping_list/replace` | Give the items `uids`, shown as one row, a new `summary`. |
 | `intelligent_shopping_list/split` | How a line `text` is read: `{items: [{summary, name, amount?, amount_max?, unit?, note?}]}`. Saves nothing. |
 | `intelligent_shopping_list/remove` | Remove an item, or a list of `uid`s as one undo step (`label` names it there). This and the two `remove` calls below answer with an `undo_id`. |
-| `intelligent_shopping_list/move` | Move `uid` (one or a list) before `before_uid` (`null` = end, its own uid = stay). With `key` (the shop), also into `section` (`null` = none). |
-| `intelligent_shopping_list/sections/update` | Set all `sections` of the shop `key`, in order; `renamed` is `{old: new}`. Takes no `list_id`. |
+| `intelligent_shopping_list/move` | Move `uid` (one or a list) before `before_uid` (`null` = end, its own uid = stay). |
+| `intelligent_shopping_list/sections/update` | Set all `sections` of the shop `key`, in order. `renamed` is accepted and has no effect. Takes no `list_id`. |
 | `intelligent_shopping_list/clear_completed` | Remove all completed items. |
 | `intelligent_shopping_list/undo` | Revert the newest recorded action, or the one with `undo_id`: `{undone, applied}`. |
 | `intelligent_shopping_list/shop/add` | Add the shop `name` with its `sections` (at least one): `{key, sections}`. A shop with this name, in any case, is returned as it is. |
 | `intelligent_shopping_list/shop/rename` | Rename the shop `key` to `name`: `{key}`. Lists and items follow. |
 | `intelligent_shopping_list/shop/remove` | Remove the shop `key`. Its lists are left without a shop. |
-| `intelligent_shopping_list/shop_setup/update` | Choose the `shop` of a list (empty for none), optionally with `ai_sort` and `show_sections`; answers with the list's `shop_setup`. |
+| `intelligent_shopping_list/shop_setup/update` | Choose the `shop` of a list (empty for none), optionally with `ai_sort`; answers with the list's `shop_setup`. |
 | `intelligent_shopping_list/ai_sort` | AI-sort the open items by `key`: `{sorted, matched, unmatched}`. |
 | `intelligent_shopping_list/ai/config` | `{configured, model, keys, groups}`, never the API key. |
 | `intelligent_shopping_list/quick_add/{create,update,remove,move}` | Quick-add tiles; `move` as for items. |
@@ -357,8 +357,6 @@ They answer `not_configured` without OpenRouter AI, where the shops are kept.
 - **`sections/update`, `shop/rename` and `shop/remove` with `if_rev`** (a
   `shops_rev`) do nothing if a shop was changed since; the error is `changed`.
   They and `shop/add` answer with the new `shops_rev`.
-- **`sections_rev`** on an item says when it last got another section. Its `rev`
-  stays the same then.
 
 OpenRouter's key, model and instruction are never sent.
 

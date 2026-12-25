@@ -7,11 +7,7 @@ from custom_components.intelligent_shopping_list.const import DOMAIN
 
 from .test_ai import open_ai
 from .test_lists import L
-from .test_sections import SHOP, add, placed, shop  # noqa: F401
-
-
-def snapshot(hass, key="groceries") -> dict:
-    return hass.data[DOMAIN]["managers"][key].snapshot()
+from .test_sections import shop, snapshot  # noqa: F401
 
 
 async def fill(hass, form, **values):
@@ -21,9 +17,8 @@ async def fill(hass, form, **values):
 
 
 def rows(*names) -> list[dict]:
-    """Rows as the browser returns them: `(old, new)` for one that was renamed."""
-    pairs = [n if isinstance(n, tuple) else (n, n) for n in names]
-    return [{"name": new, **({"was": old} if old else {})} for old, new in pairs]
+    """Rows as the browser returns them."""
+    return [{"name": name} for name in names]
 
 
 async def edit_shop(hass, entry, name="Shop"):
@@ -42,7 +37,7 @@ async def test_a_list_gets_a_shop(hass, shop, hass_ws_client) -> None:
     assert form["step_id"] == "list_setup"
     done = await fill(hass, form, shop="Shop", ai_sort=True)
     assert done["type"] is FlowResultType.CREATE_ENTRY
-    setup = {"shop": "Shop", "ai_sort": True, "show_sections": False}
+    setup = {"shop": "Shop", "ai_sort": True}
     event = (await client.receive_json())["event"]
     assert event["shop_setup"] == setup
     assert event["rev"] > first["rev"]
@@ -71,34 +66,23 @@ async def test_each_list_has_its_own_setup(hass, make_list, shop) -> None:
 
 
 async def test_sections_are_edited(hass, shop, ws) -> None:
-    milk, carrot = await add(ws, "Milk", "Carrot")
-    await ws("move", uid=milk, **SHOP, section="Dairy", **L)
-    await ws("move", uid=carrot, **SHOP, section="Veg", **L)
     # Dragged, renamed and added at once.
     form = await edit_shop(hass, shop)
-    wanted = rows(("Dairy", "Milk  & cheese"), (None, "Frozen, Drinks"), "Veg")
+    wanted = rows("Milk  & cheese", "Frozen, Drinks", "Veg")
     await fill(hass, form, name="Shop", sections=wanted, delete=False)
     assert snapshot(hass)["sections"]["Shop"] == ["Milk & cheese", "Frozen", "Drinks", "Veg"]
-    assert placed(hass) == {"Milk": {"Shop": "Milk & cheese"}, "Carrot": {"Shop": "Veg"}}
     # One is deleted, another added: that is not a new name for it.
     form = await edit_shop(hass, shop)
-    await fill(hass, form, name="Shop", sections=rows("Milk & cheese", (None, "Pets")), delete=False)
-    assert placed(hass) == {"Milk": {"Shop": "Milk & cheese"}, "Carrot": None}
+    await fill(hass, form, name="Shop", sections=rows("Milk & cheese", "Pets"), delete=False)
 
 
 async def test_two_sections_become_one(hass, shop, ws) -> None:
-    milk, carrot = await add(ws, "Milk", "Carrot")
-    await ws("move", uid=milk, **SHOP, section="Dairy", **L)
-    await ws("move", uid=carrot, **SHOP, section="Veg", **L)
     form = await edit_shop(hass, shop)
-    await fill(hass, form, name="Shop", sections=rows("Veg", ("Dairy", "veg")), delete=False)
+    await fill(hass, form, name="Shop", sections=rows("Veg", "veg"), delete=False)
     assert snapshot(hass)["sections"]["Shop"] == ["Veg"]
-    assert placed(hass) == {"Milk": {"Shop": "Veg"}, "Carrot": {"Shop": "Veg"}}
 
 
 async def test_a_shop_is_renamed_and_deleted(hass, shop, ws) -> None:
-    (milk,) = await add(ws, "Milk")
-    await ws("move", uid=milk, **SHOP, section="Dairy", **L)
     form = await open_ai(hass, shop, "pick_list")
     await fill(hass, form, shop="Shop", ai_sort=True)
 
@@ -106,18 +90,16 @@ async def test_a_shop_is_renamed_and_deleted(hass, shop, ws) -> None:
     await fill(hass, form, name="Market", sections=rows("Veg", "Dairy"), delete=False)
     assert list(snapshot(hass)["sections"]) == ["Market", "Other shop"]
     assert snapshot(hass)["shop_setup"]["shop"] == "Market"
-    assert placed(hass) == {"Milk": {"Market": "Dairy"}}
 
     form = await edit_shop(hass, shop, "Market")
     await fill(hass, form, name="Market", sections=rows("Veg"), delete=True)
     assert list(snapshot(hass)["sections"]) == ["Other shop"]
     assert snapshot(hass)["shop_setup"]["shop"] == ""
-    assert placed(hass) == {"Milk": None}
 
 
 async def test_a_shop_is_added(hass, shop) -> None:
     form = await open_ai(hass, shop, "new_shop")
-    form = await fill(hass, form, name="Market", sections=rows((None, "Fish, Bread")))
+    form = await fill(hass, form, name="Market", sections=rows("Fish, Bread"))
     assert form["type"] is FlowResultType.CREATE_ENTRY
     assert snapshot(hass)["sections"]["Market"] == ["Fish", "Bread"]
     assert snapshot(hass)["sections"]["Shop"] == ["Veg", "Dairy"]
