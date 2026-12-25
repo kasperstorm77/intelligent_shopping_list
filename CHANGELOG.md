@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.9.0
 
 - **A simpler list card.** Tap an item to tick it off. The three dots open a
   menu to edit or remove it; the cross is gone, and a tap no longer starts

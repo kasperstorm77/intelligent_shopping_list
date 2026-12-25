@@ -22,8 +22,9 @@ optional AI sorting puts the list in the order you walk through the shop.
   [OpenRouter](https://openrouter.ai), with your own API key.
 - **Cards included**: three dashboard cards in English and Danish, all set
   up in the visual editor.
-- **Phone app, support on the way**: [Family Sharing](#family-sharing-app-support-on-the-way)
-  will be able to use the same lists.
+- **Phone app, coming soon for iPhone, iPad and Android**:
+  [Family Sharing](#family-sharing-app-coming-soon) will be able to use the same
+  lists.
 
 The lists are stored locally and are separate from Home Assistant's own
 to-do lists.
@@ -220,14 +221,16 @@ translations (`translations/en.json`, `da.json`). To add a language, add an
 `I18N` block, a `translations/<lang>.json` file and the code to `LANGUAGES`
 in both `const.py` and the card.
 
-## Family Sharing app (support on the way)
+## Family Sharing app (coming soon)
 
 *Family Sharing* is a phone app that will be able to use your lists, so that a
 family can shop from their phones, also without a connection: changes sync when
-the phone is back. It is
-[in the App Store](https://apps.apple.com/app/id6762506598), but the version
-there can't use Home Assistant yet; that comes with version 1.4.0. It is
-optional: the lists and cards work fully without it, and the app works without
+the phone is back. Version 1.4.0, the first that can use Home Assistant, is
+coming soon for iPhone, iPad and Android, in the App Store and Google Play. The
+version [in the App Store](https://apps.apple.com/app/id6762506598) today can't
+do it yet. [More about the app and Home Assistant](https://storm-ish.dk/family-sharing/#home-assistant).
+
+The app is optional: the lists and cards work fully without it, and the app works without
 Home Assistant. Connected, they share the items, the shops with their
 categories, and which shop a list is sorted for. Changes go both ways.
 
