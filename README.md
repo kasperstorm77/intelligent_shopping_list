@@ -1,24 +1,29 @@
 # Intelligent Shopping List
 
-Shared shopping lists for Home Assistant, with one-tap quick-add tiles,
+Shared shopping lists for Home Assistant, with one-tap tiles for usual items,
 recipes and undo. Everything syncs live between dashboards and phones, and
 optional AI sorting puts the list in the order you walk through the shop.
 
 <a href="https://buymeacoffee.com/kstorm77"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="45"></a>
 
-![The list card with undo and AI sort, the quick-add tiles and the recipes](https://raw.githubusercontent.com/kasperstorm77/intelligent_shopping_list/main/images/cards.png)
+![The list card with undo and AI sort, the usual items and the recipes](https://raw.githubusercontent.com/kasperstorm77/intelligent_shopping_list/main/images/cards.png)
 
-- **Lists**: as many as you like. Drag to reorder, rename in place, clear
-  what's done.
-- **Quick-add tiles**: one tap adds an item, another makes it `2× Milk`.
+- **Lists**: as many as you like. Tap an item when it is in the basket,
+  drag to reorder, and clear the basket, or let it clear itself every night.
+- **Amounts add up**: `5 dl milk` and `1 l milk` are one row,
+  1.5 l milk. Edit it to change the total. Large amounts
+  show in litres or kilos.
+- **Usual items**: tiles where one tap adds an item, another adds one more.
 - **Recipes**: add all the ingredients at once, skipping what's already on
   the list.
-- **Undo**: takes back the last check-offs, renames, quick-adds and recipe
-  adds.
-- **AI sort** (optional): groups items by shop section through
+- **Undo**: takes back the last check-offs, edits, removals and what tiles
+  and recipes added.
+- **AI sort** (optional): puts items in the order of the shop through
   [OpenRouter](https://openrouter.ai), with your own API key.
 - **Cards included**: three dashboard cards in English and Danish, all set
   up in the visual editor.
+- **Phone app, support on the way**: [Family Sharing](#family-sharing-app-support-on-the-way)
+  will be able to use the same lists.
 
 The lists are stored locally and are separate from Home Assistant's own
 to-do lists.
@@ -63,7 +68,11 @@ special characters, becomes the **list ID** (`Weekly shop` →
 | Option | Default | |
 | --- | --- | --- |
 | Card language | Automatic | `Automatic` uses each viewer's Home Assistant language (English is the fallback). `Dansk` or `English` sets it for everyone. A card can override it. |
+| Show items in the basket | on | Checked-off items stand last on the list, under *In the basket*, the latest first. |
+| Items in the basket before "Show more" | 5 | The rest unfold with a tap (1–100). |
 | Undo history | 10 | How many actions the undo button can revert (1–50). Kept in memory; a restart clears it. |
+| Clear completed items automatically | on | Removes everything that is checked off, at 4 in the morning. The first time is after the number of days below. |
+| Days between clearings | 1 | 1 clears every night, 7 once a week (1–365). |
 | Auto-register the Lovelace card resource | on | Turn off if you manage dashboard resources yourself; then add `/intelligent_shopping_list_static/intelligent-shopping-list.js` as a JavaScript module. |
 
 ### OpenRouter AI (optional)
@@ -72,15 +81,24 @@ special characters, becomes the **list ID** (`Weekly shop` →
 | --- | --- |
 | API key | Your OpenRouter key. It is checked when you change it. In the settings, leave the field empty to keep the saved key; the key is never sent back to the browser. |
 | Model | Suggestions are loaded from OpenRouter's catalogue, or type any OpenRouter model ID. It is checked against the catalogue when you save. |
-| Keys and groups | One entry per key: `Key\|value, value, value`, e.g. `Supermarket\|Fruit & vegetables, Bread & bakery, Dairy & eggs, Frozen food`. The values are the groups, in the order the list should follow. |
-| Instruction | The system prompt. `{key}` is replaced by the key chosen on the card, and `{values}` by that key's values, comma-separated. Leave it empty to restore the default. |
+| Instruction | The system prompt. `{key}` is replaced by the shop, and `{values}` by its sections, comma-separated. Leave it empty to restore the default. |
+
+Its settings (the cogwheel) open a menu. What you set there applies to every
+card on every dashboard:
+
+| Choice | |
+| --- | --- |
+| Choose a list's shop and AI sort | The shop the list is sorted for, and whether its cards show the **AI sort** button. |
+| Edit a shop and its sections | Add, rename, delete and drag the sections, or rename or delete the shop. |
+| Add a shop | A name and its sections, in the order you walk through it. A new installation has an example, "Supermarket". |
+| API key, model and instruction | The fields above. |
 
 ## Cards
 
 All three cards have a visual editor; no YAML is needed. The list and what
-it shows come first, texts and icons are folded away, and everything about
-AI sort sits in a box of its own. Every text option falls back to a
-translated default when left empty.
+it shows come first; texts and icons are folded away. The shop and AI sort are
+set up in [OpenRouter AI](#openrouter-ai-optional), not on the card. Every
+text option falls back to a translated default when left empty.
 
 ### `custom:intelligent-shopping-list`, the list
 
@@ -89,38 +107,40 @@ type: custom:intelligent-shopping-list
 list_id: weekly_shop
 ```
 
+Tap an item to tick it off, and again to put it back. The three dots open a
+menu to edit or remove it, and the handle moves it. The buttons at the top are
+undo and, if it is [set up](#openrouter-ai-optional), AI sort.
+
 | Option | Default | |
 | --- | --- | --- |
 | `list_id` | — | **Required.** The list to show. |
-| `title` | none | Card title. |
+| `title` | the list's name | The name at the top. |
 | `language` | `auto` | `auto`, `da` or `en`. `auto` follows the list's language, then the viewer's Home Assistant language. |
-| `hide_completed` | `true` | Hide checked-off items. |
 | `display_order` | `manual` | `manual` (drag to reorder), `none` (stored order), `alpha_asc`, `alpha_desc`. |
-| `show_count` | `true` | Show the counter line. |
-| `count_template` | translated | Counter text; `{count}` is the number of open items, `**bold**` is supported. |
-| `list_heading`, `list_heading_icon` | translated, `mdi:format-list-checks` | Heading above the items. |
+| `show_count` | `true` | Show the number of items below the name. |
+| `count_template` | "6 items · Supermarket" | Your own text instead of the number and the shop; `{count}` is the number of open items, counting each name once; `**bold**` is supported. |
+| `list_heading_icon` | none | An icon by the name. |
 | `add_placeholder`, `add_button_label`, `add_button_icon` | translated, `mdi:plus` | The add field. |
-| `remove_label`, `remove_icon` | translated, `mdi:close` | The per-item remove button. |
+| `remove_label` | translated | *Remove* in an item's menu. |
 | `empty_list_text` | translated | Shown when the list is empty. |
-| `clear_completed` | `true` | Show the *clear completed* button. |
-| `clear_completed_label`, `clear_completed_icon`, `clear_completed_color` | translated, `mdi:broom`, `orange` | Its text, icon and colour (any HA colour name). |
-| `show_undo`, `undo_icon` | `true`, `mdi:undo` | The undo button (top-right). |
-| `ai_sort` | `false` | Show the AI sort button (top-right). Needs OpenRouter AI. |
-| `ai_sort_key` | — | Which key's groups to sort by (from the OpenRouter AI settings). |
-| `ai_sort_label`, `ai_sort_icon` | translated, `mdi:creation` | The button shows `<label> - <key>`. |
+| `clear_completed` | `true` | Show *Clear* by *In the basket*. |
+| `clear_completed_label` | translated | Its text. |
+| `show_undo`, `undo_icon` | `true`, `mdi:undo` | The undo button. |
+| `ai_sort_label`, `ai_sort_icon` | translated, `mdi:creation` | The AI sort button; the label is its tooltip. |
 
-### `custom:intelligent-shopping-list-quick-add`, quick-add tiles
+### `custom:intelligent-shopping-list-quick-add`, usual items
 
-Tapping a tile adds the item, or bumps its count if it's already on the
-list. The pencil button switches to edit mode, where you add, edit and
-remove tiles. Tiles are stored in the list and shared by every card that
+Tapping a tile adds the item, or adds to it if it's already on the list. Name
+a tile with an amount, such as `1 l milk`, to say what one is: each tap adds a
+litre, and "milk" typed on the list counts as one too. The pencil button switches to edit mode, where you add
+tiles, drag them by the handle, and edit or remove them with the three dots. Tiles are stored in the list and shared by every card that
 shows it.
 
 | Option | Default | |
 | --- | --- | --- |
 | `list_id` | — | **Required.** |
 | `language` | `auto` | As above. |
-| `heading`, `heading_icon` | translated, `mdi:flash` | |
+| `heading`, `heading_icon` | translated, `mdi:pin` | |
 | `columns` | `3` | 1–6. |
 | `default_icon`, `default_color` | `mdi:basket-plus`, `primary` | For tiles without their own. |
 | `empty_text` | translated | |
@@ -129,12 +149,12 @@ shows it.
 ### `custom:intelligent-shopping-list-recipes`, recipes
 
 Tapping a recipe adds all its ingredients. Recipes are managed in edit mode,
-the same way as quick-add tiles.
+the same way as the usual items.
 
 Same options as quick-add (`columns` defaults to `2`, `heading_icon` to
 `mdi:chef-hat`, `default_icon` to `mdi:silverware-fork-knife`), plus
 `skip_duplicates` (default `true`): ingredients already on the list are not
-added again.
+added again, unless they have an amount; amounts are added up.
 
 ## Undo
 
@@ -143,23 +163,36 @@ per press:
 
 | Action | Undo |
 | --- | --- |
-| Item checked / unchecked | Restores the previous status. |
+| Item checked / unchecked | Restores the previous status, for a total of all that was added up. |
 | Item renamed | Restores the old name (one step per committed rename). |
 | Quick-add tile tapped | Removes the new item, or steps the count back (`3× Milk` → `2× Milk`). |
 | Recipe added | Removes exactly the items that add created. |
+| Item, usual item or recipe removed | Puts it back as it was, in its old place. |
 
 The history belongs to the list, not the card, so a quick-add or recipe
 tapped on its own card can be undone from the list card, on any device.
-Typing an item in, removing, dragging, clearing completed and AI sort are
-not recorded.
+After removing a usual item or a recipe, a message with *Undo* shows as well.
+Typing an item in, dragging, clearing completed and AI sort are not recorded.
+
+## Shops
+
+A shop is a name and its sections, in the order you walk through it. Choose the
+shop of a list in the settings of [OpenRouter AI](#openrouter-ai-optional).
+**AI sort** then puts the items in that order: vegetables first, frozen food
+last, or whatever your shop looks like. The list stays one plain list, and you
+can drag the items as you like afterwards.
+
+Shops are edited under *Edit a shop and its sections* in the same settings.
+Changes count for all lists and dashboards at once.
 
 ## AI sort
 
-With `ai_sort: true` and a key chosen, the list card shows **AI sort -
-\<key\>**. Pressing it:
+With a shop chosen for the list and the button turned on in the settings of
+OpenRouter AI, the list card shows **AI sort - \<shop\>**. Pressing it:
 
-1. sends only the open items, as `{id, name}` (count prefixes stripped), to
-   the configured model, with the instruction and the key's groups;
+1. sends only the open items, as `{id, name}` (amounts stripped), to the
+   configured model, with the instruction and the shop's sections. Items that an
+   app has put in a section are left out;
 2. asks for a strict JSON answer of `{id, group}` pairs. The answer never
    contains item names, so the model can't rename, drop or invent items;
 3. stable-sorts the open items by their group's position. Items the model
@@ -172,6 +205,10 @@ Items added while the model is working are kept and count as unmatched. The
 new order is the list's stored order, so it shows with `display_order`
 `manual` or `none`.
 
+Cards from before 3.9.0 have the shop and the button in their own options,
+`ai_sort_key` and `ai_sort`. They keep working until you choose a shop for the
+list in the settings; from then on, the settings decide.
+
 ## Languages
 
 Card texts come from a built-in dictionary (`da`, `en`) in
@@ -183,6 +220,53 @@ translations (`translations/en.json`, `da.json`). To add a language, add an
 `I18N` block, a `translations/<lang>.json` file and the code to `LANGUAGES`
 in both `const.py` and the card.
 
+## Family Sharing app (support on the way)
+
+*Family Sharing* is a phone app that will be able to use your lists, so that a
+family can shop from their phones, also without a connection: changes sync when
+the phone is back. It is
+[in the App Store](https://apps.apple.com/app/id6762506598), but the version
+there can't use Home Assistant yet; that comes with version 1.4.0. It is
+optional: the lists and cards work fully without it, and the app works without
+Home Assistant. Connected, they share the items, the shops with their sections,
+and which shop a list is sorted for. Changes go both ways.
+
+[Family sharing relay](https://github.com/kasperstorm77/family_sharing_relay)
+is another optional integration for the app: it keeps encrypted packets for
+phones that are not online at the same time. The app and the two integrations
+are separate and don't need each other. Each works fully by itself, and
+together they cover both the lists and the rest of what the family shares.
+
+### A Home Assistant user for the app (optional)
+
+The app will sign in to Home Assistant once, and the family's devices share
+that sign-in. It is the same one for the lists and, if you have it, for Family
+sharing relay. You can use a user you already have, but one just for the app is
+better: it needs no administrator rights, and you can remove it without locking
+anyone out.
+
+1. Go to **Settings → People**, open the **Users** tab and select
+   **Add user**. (A user, not a person: then the app doesn't show up as a member
+   of the household.)
+2. Give it a display name such as `Family Sharing`, a username and a password
+   that you don't use anywhere else.
+3. Leave **Administrator** off.
+4. Leave **Local access only** off if the phones should also sync away from
+   home. That needs a Home Assistant you can reach from outside. With it on,
+   they only sync on your home network.
+5. Select **Create**, and use this username and password when the app asks you
+   to sign in.
+
+Good to know:
+
+- Home Assistant can't limit a user to the shopping lists. Whoever has this
+  sign-in can also see and control your devices, so only share it with people
+  you trust with that.
+- If a phone is lost, delete the user under **Users**. That signs out all the
+  devices at once. Then make a new user and sign in again. If the app uses your
+  own account, delete the app's sign-in on your profile page instead, under
+  **Security**.
+
 ## Data and privacy
 
 - Each list: `.storage/intelligent_shopping_list.<list_id>.json` (part of
@@ -191,7 +275,8 @@ in both `const.py` and the card.
   entry, like the credentials of any other integration.
 - Only OpenRouter AI talks to the internet: AI sort sends the open item
   names to OpenRouter, and its settings dialog reads OpenRouter's public
-  model list. Without it, nothing leaves your Home Assistant.
+  model list. Without it, nothing leaves your Home Assistant,
+  unless you sign in with an app that uses the lists.
 - Diagnostics (⋮ → *Download diagnostics*) are per entry: counts and
   settings only for a list, with no item names; OpenRouter AI has the API key
   redacted.
@@ -210,19 +295,74 @@ All list commands take `{type, list_id, …}`; the cards use nothing else.
 | Command | Purpose |
 | --- | --- |
 | `intelligent_shopping_list/lists` | Lists with `name`, `language` and open `count`. |
-| `intelligent_shopping_list/subscribe` | Streams `{items, quick_add, recipes, undo, language}` snapshots. |
+| `intelligent_shopping_list/subscribe` | Streams `{items, quick_add, recipes, undo, name, language, sections, shops_rev, shops_renamed, shops_removed, shops_removed_from, shop_setup}` snapshots. `sections` is every shop with its sections in order, `{shop: [section]}`; an item's own `sections` is `{shop: section}`. `shop_setup` is `{shop, ai_sort, show_sections}` for this list (`shop` is empty for none), or `null` if it was never set up; the cards don't use `show_sections`. |
 | `intelligent_shopping_list/add` | Add one item. |
 | `intelligent_shopping_list/add_or_increment` | Quick-add: add, or bump the count prefix. |
 | `intelligent_shopping_list/add_many` | Add many (`skip_duplicates`; `label` names it in the undo history). |
 | `intelligent_shopping_list/update` | Change an item's `summary` and/or `status`. |
-| `intelligent_shopping_list/remove` | Remove an item. |
-| `intelligent_shopping_list/move` | Move `uid` before `before_uid` (`null` = end). |
+| `intelligent_shopping_list/update_many` | Set `status` for `uids`, as one undo step (`label` names it there). |
+| `intelligent_shopping_list/replace` | Give the items `uids`, shown as one row, a new `summary`. |
+| `intelligent_shopping_list/split` | How a line `text` is read: `{items: [{summary, name, amount?, amount_max?, unit?, note?}]}`. Saves nothing. |
+| `intelligent_shopping_list/remove` | Remove an item, or a list of `uid`s as one undo step (`label` names it there). This and the two `remove` calls below answer with an `undo_id`. |
+| `intelligent_shopping_list/move` | Move `uid` (one or a list) before `before_uid` (`null` = end, its own uid = stay). With `key` (the shop), also into `section` (`null` = none). |
+| `intelligent_shopping_list/sections/update` | Set all `sections` of the shop `key`, in order; `renamed` is `{old: new}`. Takes no `list_id`. |
 | `intelligent_shopping_list/clear_completed` | Remove all completed items. |
-| `intelligent_shopping_list/undo` | Revert the newest recorded action: `{undone, applied}`. |
+| `intelligent_shopping_list/undo` | Revert the newest recorded action, or the one with `undo_id`: `{undone, applied}`. |
+| `intelligent_shopping_list/shop/add` | Add the shop `name` with its `sections` (at least one): `{key, sections}`. A shop with this name, in any case, is returned as it is. |
+| `intelligent_shopping_list/shop/rename` | Rename the shop `key` to `name`: `{key}`. Lists and items follow. |
+| `intelligent_shopping_list/shop/remove` | Remove the shop `key`. Its lists are left without a shop. |
+| `intelligent_shopping_list/shop_setup/update` | Choose the `shop` of a list (empty for none), optionally with `ai_sort` and `show_sections`; answers with the list's `shop_setup`. |
 | `intelligent_shopping_list/ai_sort` | AI-sort the open items by `key`: `{sorted, matched, unmatched}`. |
 | `intelligent_shopping_list/ai/config` | `{configured, model, keys, groups}`, never the API key. |
-| `intelligent_shopping_list/quick_add/{create,update,remove}` | Quick-add tile CRUD. |
-| `intelligent_shopping_list/recipe/{create,update,remove}` | Recipe CRUD. |
+| `intelligent_shopping_list/quick_add/{create,update,remove,move}` | Quick-add tiles; `move` as for items. |
+| `intelligent_shopping_list/recipe/{create,update,remove,move}` | Recipes; `move` as for items. |
+
+### Syncing with other devices
+
+For apps that keep a copy of a list and may be offline or lose an answer:
+
+- **`rev`**, a number that only grows: on an item, when its `summary` or
+  `status` last changed; on the snapshot, for every change and every load of
+  the list. `add`, `add_or_increment`, `update` and `remove` answer with it.
+- **`add` with `uid`** (made by you, 1–64 characters) can be repeated: if the
+  item is there, you get it as it is; if it was removed since, the error is
+  `removed`.
+- **`update` and `remove` with `if_rev`** do nothing if the item has another
+  `rev` by then; the error is `changed`.
+- **The order** is the order of `items`. `move` changes it, and so does AI sort:
+  the list's `rev` grows then, but the items keep theirs.
+- **`subscribe` with `since`** (a `rev`; 0 for all) adds `removed`, `{uid: {rev,
+  done}}`, to the snapshots: what was removed after it, and whether it was
+  checked off. This is kept for 90 days, at most 1000 items. If `removed_from`
+  is newer than the last `rev` you saw, some of it is missing.
+
+The shops, their sections and the list's `shop_setup` are part of every
+snapshot, so a copy of them stays up to date in the same way. A shop's `key` is
+its name. After a rename, `shops_renamed` leads from every earlier name to the
+one it has now, until another shop gets that name. The `shop/…` and
+`shop_setup/update` calls can be repeated: the second time changes nothing.
+They answer `not_configured` without OpenRouter AI, where the shops are kept.
+
+- **`shops_rev`** is one number for all lists. It grows with every change of a
+  shop: its name, its sections or their order. It is `null` when there are no
+  shops here because OpenRouter AI isn't set up, or isn't loaded yet while Home
+  Assistant starts; that does not mean the shops were deleted.
+- **`shops_removed`**, `{name: shops_rev}`, is the shops that were deleted here
+  on purpose, also under the names they had before, until a shop gets that name
+  again. Only delete your copy of a shop if it is in here with a number greater
+  than the last `shops_rev` you saw. A shop that is just missing was not
+  deleted: the settings may be new or restored from a backup, and `shops_rev`
+  can then be lower than before. `shops_removed_from` is the `shops_rev` from
+  which the list is complete; it holds the latest 100.
+- **`sections/update`, `shop/rename` and `shop/remove` with `if_rev`** (a
+  `shops_rev`) do nothing if a shop was changed since; the error is `changed`.
+  They and `shop/add` answer with the new `shops_rev`.
+- **`sections_rev`** on an item says when it last got another section. Its `rev`
+  stays the same then.
+
+OpenRouter's key, model and instruction are never sent.
+
+Look for `rev` in a snapshot first: versions before 3.9.0 refuse these keys.
 
 ## Development
 

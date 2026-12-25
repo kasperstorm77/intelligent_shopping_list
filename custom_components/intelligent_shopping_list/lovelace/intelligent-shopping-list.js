@@ -20,7 +20,7 @@
  * translated default when set.
  */
 
-const CARD_VERSION = "3.8.1";
+const CARD_VERSION = "3.9.0";
 const WS_DOMAIN = "intelligent_shopping_list";
 
 const TYPE_LIST = "intelligent-shopping-list";
@@ -71,23 +71,29 @@ const LANGUAGES = ["auto", "da", "en"];
 const I18N = {
   da: {
     // text options' defaults — list card
-    count_template: "**{count}** ting på listen lige nu",
-    list_heading: "På listen",
-    add_placeholder: "Tilføj en ting…",
+    count_template: "{count} varer",
+    list_name: "Indkøbsliste",
+    add_placeholder: "Tilføj, fx 2 l mælk",
     add_button_label: "Tilføj",
     remove_label: "Fjern",
     empty_list_text: "Listen er tom.",
-    clear_completed_label: "Tøm gennemførte",
-    ai_sort_label: "AI-sortering",
+    clear_completed_label: "Ryd",
+    basket: "I kurven",
+    show_more: "Vis {n} flere",
+    show_fewer: "Vis færre",
+    ai_sort_label: "Sortér efter butikkens afdelinger med AI",
     // text options' defaults — quick-add / recipes
-    qa_heading: "Hurtigt tilføj",
-    qa_empty_text: "Ingen hurtig-tilføj-emner endnu — klik på blyant-ikonet for at tilføje.",
+    qa_heading: "Faste varer",
+    qa_empty_text: "Ingen faste varer endnu. Tryk på blyanten for at tilføje.",
     rc_heading: "Opskrifter",
-    rc_empty_text: "Ingen opskrifter endnu — klik på blyant-ikonet for at oprette.",
+    rc_empty_text: "Ingen opskrifter endnu. Tryk på blyanten for at oprette en.",
     // list card
-    rename_hint: "Klik for at omdøbe",
     drag_title: "Træk for at flytte",
-    drag_aria: "Træk for at flytte (piletaster flytter op/ned)",
+    drag_aria: "Træk for at flytte, eller brug piletasterne",
+    more: "Flere valg",
+    edit_item: "Ret vare",
+    edit_recipe: "Rediger opskrift",
+    delete_recipe: "Slet",
     err_backend_missing: "Intelligent Shopping List backend ikke fundet. Genstart Home Assistant for at indlæse den nye version af integrationen.",
     err_list_missing: "Listen '{list}' findes ikke. Tilføj integrationen via Indstillinger → Enheder & tjenester.",
     err_list_load: "Kunne ikke indlæse listen '{list}': {msg}.",
@@ -98,7 +104,6 @@ const I18N = {
     needs_restart_move: "Flytning kræver den nye version af integrationen — genstart Home Assistant.",
     unknown_error: "ukendt fejl",
     // AI sort
-    ai_title: "Sortér listen med AI efter grupperne for {key}",
     ai_sorted: "Sorteret efter {key}.",
     ai_sorted_unmatched: "Sorteret efter {key} — {n} uden gruppe er lagt sidst.",
     ai_failed: "AI-sortering fejlede: {msg}",
@@ -122,20 +127,26 @@ const I18N = {
     undo_gone: "Kunne ikke fortryde {what} — varen findes ikke længere.",
     undo_failed: "Fortryd fejlede: {msg}",
     undo_nothing: "Der er intet at fortryde.",
+    undo: "Fortryd",
+    removed_quick_add: "{name} er fjernet.",
+    removed_recipe: "{name} er slettet.",
     needs_restart_undo: "Fortryd kræver den nye version af integrationen — genstart Home Assistant.",
     u_complete: "afkrydsning af {name}",
     u_uncomplete: "fjernet afkrydsning af {name}",
     u_rename: "omdøbning af {name} til {new_name}",
     u_edit: "ændring af {name}",
-    u_quick_add: "hurtig-tilføj af {name}",
-    u_quick_add_increment: "hurtig-tilføj af {name} ({new_name_raw})",
+    u_quick_add: "tilføjelse af {name}",
+    u_quick_add_increment: "tilføjelse af {name} ({new_name_raw})",
     u_recipe: "opskriften {label} ({items})",
     u_add_many: "{items} tilføjet",
+    u_remove: "fjernelse af {name}",
+    u_remove_quick_add: "fjernelse af {name} fra faste varer",
+    u_remove_recipe: "sletning af {name}",
     items_one: "{n} vare",
     items_other: "{n} varer",
     // tile boards
     edit: "Rediger",
-    delete: "Slet",
+    done: "Færdig",
     cancel: "Fortryd",
     add: "Tilføj",
     save: "Gem",
@@ -143,12 +154,11 @@ const I18N = {
     name_required: "Navn *",
     icon: "Ikon",
     color: "Farve",
-    qa_name_ph: "Fx Mælk",
+    qa_name_ph: "Fx 1 l mælk",
     rc_name_ph: "Fx Pasta Carbonara",
     new_recipe: "Ny opskrift",
-    ingredients_label: "Ingredienser (én pr. linje)",
-    ingredients_ph: "Pasta\nBacon\nÆg\nParmesan",
-    recipe_count: "{n} ting",
+    ingredients_label: "Ingredienser",
+    ingredients_ph: "Tilføj en ingrediens, fx 5 dl mælk",
     // editors
     ed_list: "Liste",
     ed_unknown: "ukendt",
@@ -167,36 +177,22 @@ const I18N = {
     order_alpha_asc: "A → Å",
     order_alpha_desc: "Å → A",
     order_none: "Som modtaget",
-    ed_hide_completed: "Skjul gennemførte",
-    ed_show_count: "Vis tæller",
+    ed_show_count: "Vis antal varer",
     ed_show_undo: "Vis fortryd-knap",
-    ed_clear_completed: "Vis \"tøm gennemførte\"-knap",
-    ed_list_heading: "Overskrift",
-    ed_count_template: "Tæller ({count} = antal)",
+    ed_clear_completed: "Vis \"Ryd\" ved kurven",
+    ed_count_template: "Antal varer ({count} = antal)",
     ed_add_placeholder: "Tekst i tilføj-feltet",
     ed_add_button_label: "Tilføj-knap (værktøjstip)",
-    ed_remove_label: "Fjern-knap (værktøjstip)",
+    ed_remove_label: "Fjern (i menuen)",
     ed_empty_list_text: "Når listen er tom",
-    ed_clear_completed_label: "Tøm gennemførte-knap",
-    ed_list_heading_icon: "Overskrift",
+    ed_clear_completed_label: "Ryd kurven",
+    ed_list_heading_icon: "Ved listens navn",
     ed_add_button_icon: "Tilføj",
-    ed_remove_icon: "Fjern",
     ed_undo_icon: "Fortryd",
-    ed_clear_completed_icon: "Tøm gennemførte",
-    ed_clear_completed_color: "Tøm gennemførte: farve",
-    ed_ai_section: "AI-sortering (OpenRouter)",
-    ed_ai_about: "Valgfrit. Nøgler, grupper og model sættes op ét sted for alle lister.",
-    ed_ai_open: "Åbn integrationen",
-    ed_ai_sort: "Vis knappen \"AI-sortering\"",
-    ed_ai_sort_key: "Nøgle",
-    ed_ai_sort_label: "Knappens tekst",
-    ed_ai_sort_icon: "Knappens ikon",
-    ed_ai_hint_restart: "AI-sortering kræver den nye version af integrationen — genstart Home Assistant.",
-    ed_ai_hint_error: "Kunne ikke hente AI-opsætningen.",
-    ed_ai_hint_not_configured: "OpenRouter AI er ikke sat op endnu. Åbn integrationen, og vælg Tilføj → OpenRouter AI.",
-    ed_ai_hint_no_keys: "Der er ingen nøgler endnu. Tilføj dem i indstillingerne for OpenRouter AI.",
-    ed_ai_hint_groups: "Grupper: {groups}.",
-    ed_ai_hint_order: "Rækkefølgen kan kun ses med sortering Manuel eller Som modtaget.",
+    ed_shop_about: "Butikkens afdelinger og AI-sortering vælges i integrationen under OpenRouter AI, én gang for alle dashboards.",
+    ed_shop_open: "Åbn integrationen",
+    ed_ai_sort_label: "AI-sortering (værktøjstip)",
+    ed_ai_sort_icon: "AI-sortering",
     ed_heading: "Overskrift",
     ed_heading_icon: "Overskrift",
     ed_columns: "Kolonner",
@@ -208,7 +204,7 @@ const I18N = {
     // card picker
     picker_list_name: "Intelligent Shopping List",
     picker_list_desc: "Indkøbsliste med fortryd og valgfri AI-sortering.",
-    picker_quick_add_name: "Intelligent Shopping List – hurtigt tilføj",
+    picker_quick_add_name: "Intelligent Shopping List – faste varer",
     picker_quick_add_desc: "Felter, der tilføjer en vare til listen med ét tryk.",
     picker_recipes_name: "Intelligent Shopping List – opskrifter",
     picker_recipes_desc: "Felter, der tilføjer alle ingredienser i en opskrift på én gang.",
@@ -239,21 +235,27 @@ const I18N = {
     "color_disabled": "Deaktiveret",
   },
   en: {
-    count_template: "**{count}** items on the list right now",
-    list_heading: "On the list",
-    add_placeholder: "Add an item…",
+    count_template: "{count} items",
+    list_name: "Shopping list",
+    add_placeholder: "Add, e.g. 2 l milk",
     add_button_label: "Add",
     remove_label: "Remove",
     empty_list_text: "The list is empty.",
-    clear_completed_label: "Clear completed",
-    ai_sort_label: "AI sort",
-    qa_heading: "Quick add",
-    qa_empty_text: "No quick-add items yet — click the pencil icon to add some.",
+    clear_completed_label: "Clear",
+    basket: "In the basket",
+    show_more: "Show {n} more",
+    show_fewer: "Show fewer",
+    ai_sort_label: "Sort by shop section with AI",
+    qa_heading: "Usual items",
+    qa_empty_text: "No usual items yet. Tap the pencil to add some.",
     rc_heading: "Recipes",
-    rc_empty_text: "No recipes yet — click the pencil icon to create one.",
-    rename_hint: "Click to rename",
+    rc_empty_text: "No recipes yet. Tap the pencil to create one.",
     drag_title: "Drag to move",
-    drag_aria: "Drag to move (arrow keys move up/down)",
+    drag_aria: "Drag to move, or use the arrow keys",
+    more: "More options",
+    edit_item: "Edit item",
+    edit_recipe: "Edit recipe",
+    delete_recipe: "Delete",
     err_backend_missing: "Intelligent Shopping List backend not found. Restart Home Assistant to load the new version of the integration.",
     err_list_missing: "The list '{list}' does not exist. Add it under Settings → Devices & services.",
     err_list_load: "Could not load the list '{list}': {msg}.",
@@ -263,7 +265,6 @@ const I18N = {
     err_connection_lost: "the connection to Home Assistant was lost",
     needs_restart_move: "Moving items needs the new version of the integration — restart Home Assistant.",
     unknown_error: "unknown error",
-    ai_title: "Sort the list with AI by the groups for {key}",
     ai_sorted: "Sorted by {key}.",
     ai_sorted_unmatched: "Sorted by {key} — {n} without a group were put last.",
     ai_failed: "AI sort failed: {msg}",
@@ -286,19 +287,25 @@ const I18N = {
     undo_gone: "Could not undo {what} — the item no longer exists.",
     undo_failed: "Undo failed: {msg}",
     undo_nothing: "There is nothing to undo.",
+    undo: "Undo",
+    removed_quick_add: "{name} is removed.",
+    removed_recipe: "{name} is deleted.",
     needs_restart_undo: "Undo needs the new version of the integration — restart Home Assistant.",
     u_complete: "checking off {name}",
     u_uncomplete: "unchecking {name}",
     u_rename: "renaming {name} to {new_name}",
     u_edit: "change of {name}",
-    u_quick_add: "quick add of {name}",
-    u_quick_add_increment: "quick add of {name} ({new_name_raw})",
+    u_quick_add: "adding {name}",
+    u_quick_add_increment: "adding {name} ({new_name_raw})",
     u_recipe: "the recipe {label} ({items})",
     u_add_many: "{items} added",
+    u_remove: "removing {name}",
+    u_remove_quick_add: "removing {name} from the usual items",
+    u_remove_recipe: "deleting {name}",
     items_one: "{n} item",
     items_other: "{n} items",
     edit: "Edit",
-    delete: "Delete",
+    done: "Done",
     cancel: "Cancel",
     add: "Add",
     save: "Save",
@@ -306,12 +313,11 @@ const I18N = {
     name_required: "Name *",
     icon: "Icon",
     color: "Colour",
-    qa_name_ph: "E.g. Milk",
+    qa_name_ph: "E.g. 1 l milk",
     rc_name_ph: "E.g. Pasta carbonara",
     new_recipe: "New recipe",
-    ingredients_label: "Ingredients (one per line)",
-    ingredients_ph: "Pasta\nBacon\nEggs\nParmesan",
-    recipe_count: "{n} items",
+    ingredients_label: "Ingredients",
+    ingredients_ph: "Add an ingredient, e.g. 5 dl milk",
     ed_list: "List",
     ed_unknown: "unknown",
     ed_no_lists: "There are no lists yet. Create one under Settings → Devices & services → Add integration → Intelligent Shopping List.",
@@ -329,36 +335,22 @@ const I18N = {
     order_alpha_asc: "A → Z",
     order_alpha_desc: "Z → A",
     order_none: "As received",
-    ed_hide_completed: "Hide completed",
-    ed_show_count: "Show counter",
+    ed_show_count: "Show the number of items",
     ed_show_undo: "Show undo button",
-    ed_clear_completed: "Show \"clear completed\" button",
-    ed_list_heading: "Heading",
-    ed_count_template: "Counter ({count} = number)",
+    ed_clear_completed: "Show \"Clear\" at the basket",
+    ed_count_template: "Number of items ({count} = number)",
     ed_add_placeholder: "Text in the add field",
     ed_add_button_label: "Add button (tooltip)",
-    ed_remove_label: "Remove button (tooltip)",
+    ed_remove_label: "Remove (in the menu)",
     ed_empty_list_text: "When the list is empty",
-    ed_clear_completed_label: "Clear completed button",
-    ed_list_heading_icon: "Heading",
+    ed_clear_completed_label: "Clear the basket",
+    ed_list_heading_icon: "By the list's name",
     ed_add_button_icon: "Add",
-    ed_remove_icon: "Remove",
     ed_undo_icon: "Undo",
-    ed_clear_completed_icon: "Clear completed",
-    ed_clear_completed_color: "Clear completed: colour",
-    ed_ai_section: "AI sort (OpenRouter)",
-    ed_ai_about: "Optional. Keys, groups and model are set up in one place for all lists.",
-    ed_ai_open: "Open the integration",
-    ed_ai_sort: "Show the \"AI sort\" button",
-    ed_ai_sort_key: "Key",
-    ed_ai_sort_label: "Button text",
-    ed_ai_sort_icon: "Button icon",
-    ed_ai_hint_restart: "AI sort needs the new version of the integration — restart Home Assistant.",
-    ed_ai_hint_error: "Could not load the AI settings.",
-    ed_ai_hint_not_configured: "OpenRouter AI is not set up yet. Open the integration and choose Add → OpenRouter AI.",
-    ed_ai_hint_no_keys: "There are no keys yet. Add them in the settings of OpenRouter AI.",
-    ed_ai_hint_groups: "Groups: {groups}.",
-    ed_ai_hint_order: "The order is only visible with sort order Manual or As received.",
+    ed_shop_about: "The shop's sections and AI sort are set up in the integration under OpenRouter AI, once for all dashboards.",
+    ed_shop_open: "Open the integration",
+    ed_ai_sort_label: "AI sort (tooltip)",
+    ed_ai_sort_icon: "AI sort",
     ed_heading: "Heading",
     ed_heading_icon: "Heading",
     ed_columns: "Columns",
@@ -370,7 +362,7 @@ const I18N = {
     // card picker
     picker_list_name: "Intelligent Shopping List",
     picker_list_desc: "Shopping list with undo and optional AI sorting.",
-    picker_quick_add_name: "Intelligent Shopping List – quick add",
+    picker_quick_add_name: "Intelligent Shopping List – usual items",
     picker_quick_add_desc: "Tiles that add an item to the list with one tap.",
     picker_recipes_name: "Intelligent Shopping List – recipes",
     picker_recipes_desc: "Tiles that add all the ingredients of a recipe at once.",
@@ -452,9 +444,151 @@ const escapeHtml = (s) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const escapeText = (s) =>
-  // Safe for textarea content / HTML attribute strings.
-  String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+/* --- Amounts: 10 dl shows as 1 l, and items with one name are added up --- */
+/* The backend (amounts.py) splits an item's text into name, amount,         */
+/* amount_max, unit and note; the card only adds up and writes.              */
+
+// `size` is in g or ml. Units without a `kind` are only counted.
+const UNITS = {
+  g: { kind: "mass", size: 1 },
+  kg: { kind: "mass", size: 1000 },
+  ml: { kind: "volume", size: 1 },
+  cl: { kind: "volume", size: 10 },
+  dl: { kind: "volume", size: 100, fractions: true },
+  l: { kind: "volume", size: 1000 },
+  tsp: { kind: "volume", size: 5, fractions: true, da: ["tsk"], en: ["tsp"] },
+  tbsp: { kind: "volume", size: 15, fractions: true, da: ["spsk"], en: ["tbsp"] },
+  clove: { da: ["fed"], en: ["clove", "cloves"] },
+  can: { da: ["dåse", "dåser"], en: ["can", "cans"] },
+  pack: { da: ["pakke", "pakker"], en: ["pack", "packs"] },
+  jar: { da: ["glas"], en: ["jar", "jars"] },
+  bottle: { da: ["flaske", "flasker"], en: ["bottle", "bottles"] },
+  bag: { da: ["pose", "poser"], en: ["bag", "bags"] },
+  tray: { da: ["bakke", "bakker"], en: ["tray", "trays"] },
+  bunch: { da: ["bundt", "bundter"], en: ["bunch", "bunches"] },
+  slice: { da: ["skive", "skiver"], en: ["slice", "slices"] },
+  handful: { da: ["håndfuld", "håndfulde"], en: ["handful", "handfuls"] },
+  sprig: { da: ["kvist", "kviste"], en: ["sprig", "sprigs"] },
+  leaf: { da: ["blad", "blade"], en: ["leaf", "leaves"] },
+  pinch: { da: ["knivspids", "knivspidser"], en: ["pinch", "pinches"] },
+  drop: { da: ["dråbe", "dråber"], en: ["drop", "drops"] },
+  stalk: { da: ["stilk", "stilke"], en: ["stalk", "stalks"] },
+};
+// Shown in the larger unit from 1000 g or ml on. Nothing is ever converted
+// down, and 10 ml stays 10 ml.
+const LARGER_UNIT = { g: "kg", ml: "l", cl: "l", dl: "l" };
+const FRACTION_SIGNS = { "¼": 1 / 4, "⅓": 1 / 3, "½": 1 / 2, "⅔": 2 / 3, "¾": 3 / 4 };
+
+const formatAmount = (lang, n, fractions = false) => {
+  const sign = fractions && Object.keys(FRACTION_SIGNS).find(
+    (key) => Math.abs((n % 1) - FRACTION_SIGNS[key]) < 0.005
+  );
+  if (sign) return `${Math.floor(n) || ""}${sign}`;
+  const text = String(Number(n.toFixed(n >= 100 ? 0 : n >= 10 ? 1 : 2)));
+  return lang === "da" ? text.replace(".", ",") : text;
+};
+
+/** The unit a sum is shown in; `max` is in g or ml. */
+const sumUnit = (kind, units, max) => {
+  const large = max >= 1000 - 1e-6;
+  if (units.size === 1) {
+    const [unit] = units;
+    return large && LARGER_UNIT[unit] ? LARGER_UNIT[unit] : unit;
+  }
+  if (kind === "mass") return large ? "kg" : "g";
+  return large ? "l" : max >= 100 ? "dl" : "ml";
+};
+
+/**
+ * What a row of items amounts to: "2,4 l + 1×". Among several, an item
+ * without an amount counts as one, like a quick-add tile; alone it has none.
+ */
+const amountText = (lang, items) => {
+  if (items.length === 1 && items[0].amount === undefined) return "";
+  const sums = new Map();
+  for (const { amount = 1, amount_max: max = amount, unit = "" } of items) {
+    const { kind = unit, size = 1 } = UNITS[unit] || {};
+    const sum = sums.get(kind) || { min: 0, max: 0, units: new Set() };
+    sum.min += amount * size;
+    sum.max += max * size;
+    sum.units.add(unit);
+    sums.set(kind, sum);
+  }
+  const write = ([kind, sum]) => {
+    const unit = sumUnit(kind, sum.units, sum.max);
+    const { size = 1, fractions = !unit } = UNITS[unit] || {};
+    const [min, max] = [sum.min, sum.max].map((n) =>
+      formatAmount(lang, n / size, fractions)
+    );
+    const number = min === max ? max : `${min}–${max}`;
+    if (!unit) return /^\d+$/.test(max) ? `${number}×` : number;
+    const names = UNITS[unit]?.[lang] || [unit];
+    return `${number} ${sum.max / size > 1 ? names[names.length - 1] : names[0]}`;
+  };
+  // Pieces last: "2,4 l + 1×" reads better than "1× + 2,4 l".
+  return [...sums].sort((a, b) => (a[0] === "") - (b[0] === "")).map(write).join(" + ");
+};
+
+// Without `name`: a backend older than 3.9.0, until Home Assistant restarts.
+const itemName = (item) => item.name ?? item.summary ?? "";
+
+const nameKey = (item) => itemName(item).toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * What one of a thing is, from the quick-add tiles: with a tile "1 l milk",
+ * one milk is a litre, also when someone just types "milk" or "2× milk".
+ */
+const tileUnits = (tiles) => new Map(
+  tiles
+    .filter(({ item }) => item?.unit && item.amount_max === undefined)
+    .map(({ item }) => [nameKey(item), item])
+);
+
+/** One row for these items of the same name; `text` is it written out. */
+const makeRow = (lang, items, units = new Map()) => {
+  const amount = amountText(lang, items.map((item) => {
+    const one = item.unit ? undefined : units.get(nameKey(item));
+    if (!one) return item;
+    const { amount: n = 1, amount_max: max = n } = item;
+    return { amount: n * one.amount, amount_max: max * one.amount, unit: one.unit };
+  }));
+  const name = itemName(items[0]);
+  const note = [...new Set(items.map((i) => i.note).filter(Boolean))].join(", ");
+  const text = [amount, name, note && `(${note})`].filter(Boolean).join(" ");
+  return {
+    id: items[0].uid, items, name, amount, note, text,
+    done: items[0].status === "completed",
+  };
+};
+
+/**
+ * The list's rows: open items with the same name (in any case) share one, at
+ * the first one's place. Completed items only share one if they were checked
+ * off together: the list remembers old ones, and those are separate shopping.
+ */
+const groupItems = (lang, items, units) => {
+  const rows = [];
+  const shared = new Map();
+  for (const item of items) {
+    const name = nameKey(item);
+    const key = item.status === "completed" ? `${item.batch || item.uid}\n${name}` : name;
+    const same = shared.get(key);
+    if (same) { same.push(item); continue; }
+    const row = [item];
+    rows.push(row);
+    shared.set(key, row);
+  }
+  return rows.map((own) => makeRow(lang, own, units));
+};
+
+/**
+ * Checked-off rows, the latest first: one ticked by mistake must not be behind
+ * "Show more". `rev` is the time of an item's last change (none before 3.9.0).
+ */
+const latestFirst = (rows) => {
+  const rev = (row) => Math.max(...row.items.map((i) => i.rev || 0));
+  return [...rows].sort((a, b) => rev(b) - rev(a));
+};
 
 const sortItems = (items, order) => {
   // "manual" and "none" both keep the persisted order; only "manual"
@@ -464,7 +598,7 @@ const sortItems = (items, order) => {
   return [...items].sort(
     (a, b) =>
       dir *
-      (a.summary || "").localeCompare(b.summary || "", undefined, {
+      itemName(a).localeCompare(itemName(b), undefined, {
         sensitivity: "base",
         numeric: true,
       })
@@ -536,7 +670,7 @@ class IslBaseCard extends HTMLElement {
     };
     this._snapReceived = false;
     this._rendered = false;
-    this._renderedLang = null;
+    this._renderedSetup = null;
   }
 
   /* ----- Language / texts ----- */
@@ -631,9 +765,16 @@ class IslBaseCard extends HTMLElement {
       .subscribeMessage(
         (msg) => {
           this._snap = {
+            name: msg?.name || "",
             items: Array.isArray(msg?.items) ? msg.items : [],
             quick_add: Array.isArray(msg?.quick_add) ? msg.quick_add : [],
             recipes: Array.isArray(msg?.recipes) ? msg.recipes : [],
+            // {shop, ai_sort} from the integration's settings;
+            // null = the list was never set up there.
+            shop_setup: msg?.shop_setup || null,
+            // Set for the list in the integration (older backend: the defaults).
+            show_completed: msg?.show_completed ?? true,
+            completed_limit: msg?.completed_limit ?? 5, // rows before "Show more"
             // null = backend older than 3.6.0 (no undo support).
             undo: msg?.undo && typeof msg.undo === "object" ? msg.undo : null,
             language: typeof msg?.language === "string"
@@ -641,8 +782,8 @@ class IslBaseCard extends HTMLElement {
               : (msg && !("language" in msg) ? LEGACY_LIST_LANGUAGE : null),
           };
           this._snapReceived = true;
-          // The list's language can change the card's texts: rebuild then.
-          if (this._rendered && this._lang() !== this._renderedLang) this._render();
+          // The list's settings can change texts and buttons: rebuild then.
+          if (this._rendered && this._setup() !== this._renderedSetup) this._render();
           else this._onSnapshot();
         },
         { type: `${WS_DOMAIN}/subscribe`, list_id: this._config.list_id }
@@ -661,6 +802,16 @@ class IslBaseCard extends HTMLElement {
         }
         this._renderError(msg);
       });
+  }
+
+  /** What the card is built from besides its own config. */
+  _setup() { return this._lang(); }
+
+  /** Show a message at the bottom of the screen; `options` are Home Assistant's. */
+  _notify(message, options = {}) {
+    this.dispatchEvent(new CustomEvent("hass-notification", {
+      detail: { message, ...options }, bubbles: true, composed: true,
+    }));
   }
 
   _send(type, payload = {}) {
@@ -688,11 +839,490 @@ class IslBaseCard extends HTMLElement {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Shared CSS for tile boards (quick-add + recipes)                   */
+/*  Shared parts: every place that shows or takes an item uses these   */
 /* ------------------------------------------------------------------ */
 
-const TILE_BOARD_STYLES = `
-  .isl-card-root { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+/**
+ * Amount and name as one text, with small print below: how an item looks,
+ * wherever it stands.
+ */
+const itemHtml = ({ amount, name, note }) => `
+  <span class="isl-text">
+    <span class="isl-name">${escapeHtml(`${amount} ${name}`.trim())}</span>
+    ${note ? `<span class="isl-note">${escapeHtml(note)}</span>` : ""}
+  </span>`;
+
+/** The field to add a line, with its button. */
+const addLineHtml = ({ placeholder, label, icon }) => `
+  <div class="isl-add-row">
+    <input type="text" class="isl-input" data-isl="input" autocomplete="off"
+      placeholder="${escapeAttr(placeholder)}" />
+    <button type="button" class="isl-add-btn" data-isl="add" title="${escapeAttr(label)}">
+      <ha-icon icon="${escapeAttr(icon)}"></ha-icon>
+    </button>
+  </div>`;
+
+/** `onAdd` gets each line: on Enter, the button, or pasting several lines. */
+const wireAddLine = (root, onAdd) => {
+  const input = root.querySelector('[data-isl="input"]');
+  const add = () => {
+    const text = input.value.trim();
+    input.value = "";
+    if (text) onAdd(text);
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    add();
+  });
+  input.addEventListener("paste", (e) => {
+    const lines = (e.clipboardData?.getData("text") || "")
+      .split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (lines.length < 2) return;
+    e.preventDefault();
+    lines.forEach((line) => onAdd(line));
+  });
+  root.querySelector('[data-isl="add"]').addEventListener("click", add);
+};
+
+const HANDLE = '[data-isl-action="drag"]';
+
+/** The three dots on rows and tiles, which open a menu. */
+const dotsHtml = (t) => `
+  <button type="button" class="isl-dots" data-isl-action="menu"
+    aria-haspopup="menu" title="${escapeAttr(t("more"))}" aria-label="${escapeAttr(t("more"))}">
+    <ha-icon icon="mdi:dots-vertical"></ha-icon>
+  </button>`;
+
+/**
+ * Open the menu of a row's or tile's three dots: [{text, danger, run}]. It
+ * covers the page, unseen, so a tap beside it closes it and does nothing else.
+ */
+const openMenu = (dots, items) => {
+  const card = dots.closest("ha-card");
+  const uid = dots.closest("[data-uid]").getAttribute("data-uid");
+  const menu = document.createElement("div");
+  menu.className = "isl-menu";
+  menu.innerHTML = `<div role="menu">${items.map(({ text, danger }) => `
+    <button type="button" role="menuitem" class="${danger ? "danger" : ""}">${escapeHtml(text)}</button>`).join("")}
+  </div>`;
+  const box = menu.firstElementChild;
+  const rows = [...box.children];
+  const close = () => {
+    window.removeEventListener("scroll", close, true);
+    window.removeEventListener("resize", close);
+    menu.remove();
+  };
+  const back = () => { // the list may have been drawn again meanwhile
+    close();
+    card.querySelector(`[data-uid="${CSS.escape(uid)}"] [data-isl-action="menu"]`)
+      ?.focus({ preventScroll: true });
+  };
+  menu.addEventListener("click", (e) => {
+    const item = items[rows.indexOf(e.target.closest("[role=menuitem]"))];
+    if (item) { close(); item.run(); } else if (!box.contains(e.target)) back();
+  });
+  menu.addEventListener("keydown", (e) => {
+    const at = rows.indexOf(e.target);
+    const to = {
+      ArrowDown: (at + 1) % rows.length,
+      ArrowUp: (at + rows.length - 1) % rows.length,
+      Home: 0,
+      End: rows.length - 1,
+    }[e.key];
+    if (to === undefined && e.key !== "Escape" && e.key !== "Tab") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (to === undefined) back();
+    else rows[to].focus();
+  });
+  card.append(menu);
+  // Above everything else on the page, also where a theme blurs the cards.
+  if (menu.showPopover) {
+    menu.setAttribute("popover", "manual");
+    menu.showPopover();
+  }
+  const at = dots.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = box;
+  const left = Math.min(at.right - width, window.innerWidth - width - 8);
+  const below = at.bottom + height + 8 <= window.innerHeight;
+  box.style.left = `${Math.max(8, left)}px`;
+  box.style.top = `${Math.max(8, below ? at.bottom : at.top - height)}px`;
+  rows[0].focus({ preventScroll: true });
+  window.addEventListener("scroll", close, true);
+  window.addEventListener("resize", close);
+};
+
+/** The handle that rows and tiles are dragged by. */
+const handleHtml = (t) => `
+  <button type="button" class="isl-handle" data-isl-action="drag"
+    title="${escapeAttr(t("drag_title"))}" aria-label="${escapeAttr(t("drag_aria"))}">
+    <ha-icon icon="mdi:drag-vertical"></ha-icon>
+  </button>`;
+
+/**
+ * Dragging by a handle, or moving with the arrow keys: rows up and down,
+ * tiles (`columns` is set) in every direction. What is sorted are the
+ * children of one element that have a `data-uid`.
+ *
+ * `onMove(id, before)`: the id that `id` now stands before (null: last).
+ * `onCancel()`: draw again; the order on screen may not be the real one.
+ */
+class IslSorter {
+  constructor({ columns, onMove, onCancel }) {
+    this._columns = columns;
+    this._onMove = onMove;
+    this._onCancel = onCancel;
+    this._drag = null;
+  }
+
+  /** While true, the owner must not draw again; the end of the drag does. */
+  get active() { return !!this._drag; }
+
+  cancel() {
+    if (this._drag) this._end(false);
+  }
+
+  /**
+   * Draw with `draw`, and keep the focus on the button that has it. If its row
+   * is gone, the one that took its place gets it.
+   */
+  static keepFocus(root, draw) {
+    const items = () => [...root.querySelectorAll("[data-uid]")];
+    const button = root.querySelector("[data-uid] [data-isl-action]:focus");
+    const item = button?.closest("[data-uid]");
+    const at = items().indexOf(item);
+    draw();
+    if (!button) return;
+    const id = item.getAttribute("data-uid");
+    const now = items();
+    (now.find((el) => el.getAttribute("data-uid") === id) ?? now[at] ?? now[at - 1])
+      ?.querySelector(`[data-isl-action="${button.getAttribute("data-isl-action")}"]`)
+      ?.focus({ preventScroll: true });
+  }
+
+  _items(list) {
+    return [...list.children].filter((el) => el.hasAttribute("data-uid"));
+  }
+
+  _order(list) {
+    return this._items(list).map((el) => el.getAttribute("data-uid"));
+  }
+
+  _moved(id, order) {
+    this._onMove(id, order[order.indexOf(id) + 1] ?? null);
+  }
+
+  wire(item) {
+    const handle = item.querySelector(HANDLE);
+    if (!handle) return;
+    // Pointer Events give one code path for mouse, touch and pen.
+    // `touch-action: none` on the handle (CSS) stops the browser from
+    // claiming the gesture for scrolling / pull-to-refresh.
+    handle.addEventListener("pointerdown", (e) => this._start(e, handle, item));
+    // Belt and braces for WebViews that don't fully honour touch-action.
+    handle.addEventListener(
+      "touchmove",
+      (e) => { if (this._drag) e.preventDefault(); },
+      { passive: false }
+    );
+    handle.addEventListener("contextmenu", (e) => e.preventDefault());
+    handle.addEventListener("keydown", (e) => {
+      const line = this._columns?.() ?? 1;
+      const step = {
+        ArrowUp: -line, ArrowDown: line,
+        ...(this._columns && { ArrowLeft: -1, ArrowRight: 1 }),
+      }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const order = this._order(item.parentElement);
+      const id = item.getAttribute("data-uid");
+      const from = order.indexOf(id);
+      const to = from + step;
+      if (!order[to]) return;
+      order.splice(to, 0, ...order.splice(from, 1));
+      this._moved(id, order);
+    });
+  }
+
+  _start(e, handle, item) {
+    if (this._drag) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    const list = item.parentElement;
+    const rect = item.getBoundingClientRect();
+    const d = {
+      pointerId: e.pointerId,
+      handle, item, list,
+      grabX: e.clientX - rect.left,
+      grabY: e.clientY - rect.top,
+      x: e.clientX,
+      y: e.clientY,
+      started: false,
+      startOrder: JSON.stringify(this._order(list)),
+      scroller: findScrollParent(list),
+      raf: 0,
+    };
+    d.onMove = (ev) => {
+      if (ev.pointerId !== d.pointerId) return;
+      ev.preventDefault();
+      if (!d.started) {
+        if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 5) return;
+        this._show();
+      }
+      d.x = ev.clientX;
+      d.y = ev.clientY;
+      this._update();
+    };
+    d.onUp = (ev) => {
+      if (ev.pointerId !== d.pointerId) return;
+      this._end(ev.type === "pointerup");
+    };
+    d.tick = () => {
+      this._autoScroll();
+      d.raf = requestAnimationFrame(d.tick);
+    };
+    this._drag = d;
+    // Track the pointer on the window (capture phase) rather than relying on
+    // pointer capture: capture is silently dropped whenever the captured
+    // element is re-parented, and some HA containers stop propagation.
+    try { handle.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    window.addEventListener("pointermove", d.onMove, { capture: true, passive: false });
+    window.addEventListener("pointerup", d.onUp, true);
+    window.addEventListener("pointercancel", d.onUp, true);
+  }
+
+  _show() {
+    const d = this._drag;
+    d.started = true;
+    d.item.classList.add("isl-dragging");
+    d.list.classList.add("isl-sorting");
+    d.raf = requestAnimationFrame(d.tick);
+  }
+
+  /** Where the dragged item is held, kept inside the list. */
+  _held() {
+    const { item, list, x, y, grabX, grabY } = this._drag;
+    const box = list.getBoundingClientRect();
+    const keep = (value, min, max) => Math.min(Math.max(value, min), max);
+    return {
+      left: keep(x - grabX, box.left, box.right - item.offsetWidth),
+      top: keep(y - grabY, box.top, box.bottom - item.offsetHeight),
+    };
+  }
+
+  _update() {
+    const d = this._drag;
+    if (!d) return;
+    const { item } = d;
+    item.style.transform = "";
+    if (this._columns) this._placeTile();
+    else this._placeRow();
+    const { left, top } = this._held();
+    const natural = item.getBoundingClientRect();
+    const dx = this._columns ? left - natural.left : 0;
+    item.style.transform = `translate(${dx}px, ${top - natural.top}px)`;
+  }
+
+  // Both always move the *neighbours*, never the dragged item: re-parenting
+  // that detaches its handle, which releases pointer capture.
+
+  /** Swap with any neighbour whose midpoint the pointer has crossed. */
+  _placeRow() {
+    const { item, list, y } = this._drag;
+    const canPass = (el) => el?.hasAttribute("data-uid");
+    for (let moved = true; moved; ) {
+      moved = false;
+      const prev = item.previousElementSibling;
+      const next = item.nextElementSibling;
+      if (canPass(prev)) {
+        const r = prev.getBoundingClientRect();
+        if (y < r.top + r.height / 2) {
+          list.insertBefore(prev, item.nextElementSibling);
+          moved = true;
+          continue;
+        }
+      }
+      if (canPass(next)) {
+        const r = next.getBoundingClientRect();
+        if (y > r.top + r.height / 2) {
+          list.insertBefore(next, item);
+          moved = true;
+        }
+      }
+    }
+  }
+
+  /** Take the place that the dragged tile is nearest to. */
+  _placeTile() {
+    const { item, list } = this._drag;
+    const { left, top } = this._held();
+    const items = this._items(list);
+    const away = items.map((el) => {
+      const r = el.getBoundingClientRect();
+      return Math.hypot(r.left - left, r.top - top);
+    });
+    const from = items.indexOf(item);
+    const to = away.indexOf(Math.min(...away));
+    if (to > from) {
+      items.slice(from + 1, to + 1).forEach((el) => list.insertBefore(el, item));
+    } else {
+      const after = item.nextElementSibling;
+      items.slice(to, from).forEach((el) => list.insertBefore(el, after));
+    }
+  }
+
+  _autoScroll() {
+    const d = this._drag;
+    if (!d) return;
+    const docScroller = d.scroller === (document.scrollingElement || document.documentElement);
+    let top = 0;
+    let bottom = window.innerHeight;
+    if (!docScroller) {
+      const r = d.scroller.getBoundingClientRect();
+      top = Math.max(top, r.top);
+      bottom = Math.min(bottom, r.bottom);
+    }
+    const edge = Math.min(80, (bottom - top) * 0.15);
+    let dy = 0;
+    if (d.y < top + edge) dy = -Math.ceil(((top + edge - d.y) / edge) * 16);
+    else if (d.y > bottom - edge) dy = Math.ceil(((d.y - (bottom - edge)) / edge) * 16);
+    if (!dy) return;
+    if (docScroller) window.scrollBy(0, dy);
+    else d.scroller.scrollTop += dy;
+    this._update();
+  }
+
+  _end(commit) {
+    const d = this._drag;
+    this._drag = null;
+    cancelAnimationFrame(d.raf);
+    window.removeEventListener("pointermove", d.onMove, true);
+    window.removeEventListener("pointerup", d.onUp, true);
+    window.removeEventListener("pointercancel", d.onUp, true);
+    try { d.handle.releasePointerCapture(d.pointerId); } catch (_) { /* ignore */ }
+    d.item.style.transform = "";
+    d.item.classList.remove("isl-dragging");
+    d.list.classList.remove("isl-sorting");
+
+    const order = this._order(d.list);
+    if (commit && JSON.stringify(order) !== d.startOrder) {
+      this._moved(d.item.getAttribute("data-uid"), order);
+    } else {
+      this._onCancel(); // also applies an update that came during the drag
+    }
+  }
+}
+
+/**
+ * The rows themselves, for the shopping list and a recipe's ingredients: drag
+ * handle, circle, item, and three dots with a menu to edit or remove it. A tap
+ * on a row ticks it off; without `onToggle` there is no circle and no tapping.
+ * Handlers get the row (see makeRow).
+ */
+class IslRows {
+  constructor(el, handlers) {
+    this._el = el;
+    this._on = handlers;
+    this._rows = [];
+    this._options = {};
+    this._editingId = null;
+    this.hasHandles = false; // on the rows now shown
+    this._sorter = new IslSorter({
+      onMove: (id, before) => this._on.onMove(this._row(id), this._row(before)),
+      onCancel: () => this.render(),
+    });
+  }
+
+  _row(id) { return this._rows.find((r) => r.id === id) ?? null; }
+
+  /** Show `rows`; without arguments, the latest ones again. */
+  render(rows = this._rows, options = this._options) {
+    this._rows = rows;
+    this._options = options;
+    // Never rebuild the rows during a drag or while a text is being edited:
+    // the end of either does it.
+    if (this._sorter.active || this._input()) return;
+    const { t, draggable, emptyText } = options;
+    this.hasHandles = !!draggable && rows.length > 1;
+    if (!rows.length) {
+      this._el.innerHTML = emptyText
+        ? `<div class="isl-empty">${escapeHtml(emptyText)}</div>` : "";
+      return;
+    }
+    const circle = this._on.onToggle ? '<span class="isl-circle"></span>' : "";
+    const itemPart = (row) => {
+      if (this._editingId === row.id) {
+        return `${circle}<input type="text" class="isl-summary-input" data-isl-action="rename"
+          value="${escapeAttr(row.text)}" aria-label="${escapeAttr(t("edit_item"))}" autocomplete="off" />`;
+      }
+      if (!circle) return `<div class="isl-summary">${itemHtml(row)}</div>`;
+      return `<button type="button" class="isl-summary" data-isl-action="toggle"
+        role="checkbox" aria-checked="${row.done}">${circle}${itemHtml(row)}</button>`;
+    };
+    const rowHtml = (row) => `
+      <div class="isl-row ${row.done ? "isl-row--done" : ""}" data-uid="${escapeAttr(row.id)}">
+        ${this.hasHandles ? handleHtml(t) : ""}
+        ${itemPart(row)}
+        ${dotsHtml(t)}
+      </div>`;
+    IslSorter.keepFocus(this._el, () => { this._el.innerHTML = rows.map(rowHtml).join(""); });
+    this._el.querySelectorAll(":scope > .isl-row").forEach((el, i) => this._wire(el, rows[i]));
+  }
+
+  cancelDrag() {
+    this._sorter.cancel();
+  }
+
+  _input() {
+    return this._editingId === null ? null : this._el.querySelector(".isl-summary-input");
+  }
+
+  _edit(id) {
+    this._editingId = id;
+    this.render();
+    const input = this._input();
+    input?.focus();
+    input?.select();
+    if (!input) this._editingId = null; // removed elsewhere meanwhile
+  }
+
+  _wire(el, row) {
+    const part = (action) => el.querySelector(`[data-isl-action="${action}"]`);
+    const { t, removeText } = this._options;
+    part("toggle")?.addEventListener("click", () => this._on.onToggle(row));
+    this._sorter.wire(el);
+    part("menu").addEventListener("click", (e) => openMenu(e.currentTarget, [
+      { text: t("edit_item"), run: () => this._edit(row.id) },
+      { text: removeText, danger: true, run: () => this._on.onRemove(this._row(row.id) ?? row) },
+    ]));
+    const input = part("rename");
+    if (!input) return;
+    // Rendering removes the input, which fires `blur` as well: only the
+    // first of Enter, Escape and blur counts.
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      this._editingId = null;
+      const text = input.value.trim();
+      const now = this._row(row.id);
+      if (save && now && text && text !== row.text) this._on.onRename(now, text);
+      this.render();
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      finish(e.key === "Enter");
+      this._el.querySelector(`[data-uid="${CSS.escape(row.id)}"] [data-isl-action="menu"]`)
+        ?.focus({ preventScroll: true });
+    });
+    input.addEventListener("blur", () => finish(true));
+  }
+}
+
+const SHARED_STYLES = `
   .isl-board-head {
     display: flex; align-items: center; gap: 8px;
     font-weight: 600; font-size: 1rem;
@@ -704,20 +1334,138 @@ const TILE_BOARD_STYLES = `
   .isl-board-head .spacer { flex: 1; }
   .isl-icon-btn {
     background: transparent; border: 1px solid transparent;
-    color: var(--secondary-text-color);
-    cursor: pointer; border-radius: 6px;
-    width: 32px; height: 32px;
+    color: var(--secondary-text-color); font: inherit; font-weight: 500;
+    cursor: pointer; border-radius: 8px; box-sizing: border-box;
+    min-width: 44px; height: 44px; margin: -6px -8px -6px 0; padding: 0 8px;
     display: inline-flex; align-items: center; justify-content: center;
   }
   .isl-icon-btn:hover { color: var(--primary-color); border-color: var(--divider-color); }
-  .isl-icon-btn ha-icon { --mdc-icon-size: 18px; }
-  .isl-icon-btn.active { color: var(--primary-color); border-color: var(--primary-color); }
-
-  .isl-empty {
-    color: var(--secondary-text-color); font-style: italic;
-    padding: 6px 0;
+  .isl-icon-btn ha-icon { --mdc-icon-size: 20px; color: inherit; }
+  .isl-icon-btn.active { color: var(--primary-color); }
+  .isl-add-row { display: flex; gap: 8px; }
+  .isl-input {
+    flex: 1; background: var(--card-background-color);
+    color: var(--primary-text-color);
+    border: 1px solid var(--divider-color);
+    border-radius: 8px; padding: 8px 12px;
+    font-size: 0.95rem; font-family: inherit; outline: none;
+    min-width: 0; min-height: 44px; box-sizing: border-box;
   }
+  .isl-input:focus { border-color: var(--primary-color); }
+  .isl-add-btn {
+    background: var(--primary-color); color: var(--text-primary-color, #fff);
+    border: none; border-radius: 8px; width: 44px; flex: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .isl-add-btn ha-icon { --mdc-icon-size: 20px; }
+  .isl-list { display: flex; flex-direction: column; }
+  .isl-empty {
+    color: var(--secondary-text-color); font-style: italic; padding: 6px 0;
+  }
+  .isl-row {
+    display: flex; align-items: center;
+    min-height: 45px; box-sizing: border-box;
+    border-bottom: 1px solid var(--divider-color);
+  }
+  .isl-row:last-child { border-bottom: none; }
+  .isl-row--done .isl-name { text-decoration: line-through; color: var(--secondary-text-color); }
+  .isl-summary {
+    flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box;
+    display: flex; align-items: center;
+    padding: 2px 0; border: none; border-radius: 8px;
+    background: transparent; color: inherit; font: inherit; text-align: start;
+  }
+  button.isl-summary { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button.isl-summary:active { background: var(--secondary-background-color); }
+  @media (hover: hover) {
+    button.isl-summary:hover { background: var(--secondary-background-color); }
+  }
+  .isl-summary:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+  .isl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .isl-name { font-weight: 500; overflow-wrap: anywhere; }
+  .isl-note { color: var(--secondary-text-color); font-size: 0.85rem; overflow-wrap: anywhere; }
+  .isl-summary-input {
+    flex: 1; min-width: 0;
+    background: var(--card-background-color);
+    color: var(--primary-text-color);
+    border: 1px solid var(--primary-color);
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-size: inherit; font-family: inherit;
+    outline: none;
+  }
+  .isl-circle {
+    flex: none; width: 24px; height: 24px; margin: 0 10px; box-sizing: border-box;
+    border: 2px solid var(--secondary-text-color); border-radius: 50%;
+    position: relative;
+  }
+  /* Without a handle, the circle stands at the card's edge. */
+  .isl-row > .isl-summary:first-child > .isl-circle,
+  .isl-row > .isl-circle:first-child { margin-inline-start: 0; }
+  /* Rows without handles, below some that have them. */
+  .isl-indent > .isl-row { padding-inline-start: 42px; }
+  .isl-row--done .isl-circle { background: var(--success-color); border-color: var(--success-color); }
+  .isl-row--done .isl-circle::after {
+    content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px;
+    border: solid var(--card-background-color, #fff);
+    border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+  }
+  .isl-handle, .isl-dots {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0;
+    background: transparent; border: none; border-radius: 8px;
+    color: var(--secondary-text-color); cursor: pointer;
+  }
+  .isl-dots { margin-inline-end: -12px; }
+  .isl-handle {
+    margin-inline-start: -12px; cursor: grab;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  .isl-handle:hover, .isl-dots:hover { color: var(--primary-text-color); }
+  .isl-handle:focus-visible, .isl-dots:focus-visible, .isl-icon-btn:focus-visible {
+    outline: 2px solid var(--primary-color); outline-offset: -2px;
+  }
+  .isl-handle ha-icon, .isl-dots ha-icon { --mdc-icon-size: 20px; pointer-events: none; }
+  .isl-menu {
+    position: fixed; inset: 0; z-index: 10; width: auto; height: auto;
+    margin: 0; padding: 0; border: none; background: none; overflow: hidden;
+  }
+  .isl-menu > div {
+    position: absolute; min-width: 160px; max-width: calc(100vw - 16px);
+    box-sizing: border-box; padding: 4px 0; overflow: hidden;
+    /* The theme's card colour, but never see-through. */
+    background: linear-gradient(var(--card-background-color), var(--card-background-color)),
+      var(--primary-background-color, #fff);
+    border: 1px solid var(--divider-color); border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+  .isl-menu button {
+    display: block; width: 100%; min-height: 44px; padding: 0 16px;
+    background: none; border: none; font: inherit; text-align: start;
+    color: var(--primary-text-color); cursor: pointer;
+  }
+  .isl-menu button.danger { color: var(--error-color); }
+  .isl-menu button:hover, .isl-menu button:focus-visible {
+    background: var(--secondary-background-color); outline: none;
+  }
+  .isl-sorting { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+  .isl-sorting .isl-handle { cursor: grabbing; }
+  .isl-dragging {
+    position: relative; z-index: 2;
+    background: var(--card-background-color);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  }
+  .isl-row.isl-dragging { border-radius: 8px; border-bottom-color: transparent; }
+`;
 
+/* ------------------------------------------------------------------ */
+/*  Shared CSS for tile boards (quick-add + recipes)                   */
+/* ------------------------------------------------------------------ */
+
+const TILE_BOARD_STYLES = `
+  ${SHARED_STYLES}
+  .isl-card-root { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
   .isl-grid { display: grid; gap: 8px; }
   .isl-tile {
     position: relative;
@@ -736,25 +1484,19 @@ const TILE_BOARD_STYLES = `
     --mdc-icon-size: 28px;
     color: var(--isl-tile-color, var(--primary-color));
   }
-  .isl-tile-name { font-size: 0.85rem; text-align: center; line-height: 1.1; font-weight: 500; }
+  .isl-tile-name {
+    max-width: 100%; font-size: 0.85rem; text-align: center; line-height: 1.1; font-weight: 500;
+  }
   .isl-tile-sub  { font-size: 0.72rem; color: var(--secondary-text-color); }
 
-  .isl-tile-actions {
-    position: absolute; top: 4px; right: 4px;
-    display: flex; gap: 2px;
+  .isl-tile.isl-dragging { transition: none; }
+  .isl-tile .isl-handle, .isl-tile .isl-dots {
+    position: absolute; top: 0; width: min(44px, 50%); margin: 0;
+    color: var(--primary-text-color);
   }
-  .isl-tile-actions button {
-    background: var(--card-background-color);
-    border: 1px solid var(--divider-color);
-    border-radius: 999px;
-    width: 22px; height: 22px;
-    display: inline-flex; align-items: center; justify-content: center;
-    cursor: pointer; color: var(--secondary-text-color);
-    padding: 0;
-  }
-  .isl-tile-actions button:hover { color: var(--primary-color); }
-  .isl-tile-actions button.delete:hover { color: var(--error-color); }
-  .isl-tile-actions ha-icon { --mdc-icon-size: 14px; }
+  .isl-tile .isl-handle { left: 0; }
+  .isl-tile .isl-dots { right: 0; }
+  .isl-tile .isl-handle ha-icon, .isl-tile .isl-dots ha-icon { --mdc-icon-size: 20px; color: inherit; }
 
   .isl-add-tile {
     border-style: dashed;
@@ -776,17 +1518,17 @@ const TILE_BOARD_STYLES = `
     font-size: 0.75rem; color: var(--secondary-text-color);
   }
   .isl-form input[type="text"],
-  .isl-form select,
-  .isl-form textarea {
+  .isl-form select {
     background: var(--card-background-color);
     color: var(--primary-text-color);
     border: 1px solid var(--divider-color);
     border-radius: 6px; padding: 6px 8px; font-size: 0.9rem;
     outline: none; font-family: inherit;
   }
-  .isl-form input:focus, .isl-form select:focus, .isl-form textarea:focus {
+  .isl-form input:focus, .isl-form select:focus {
     border-color: var(--primary-color);
   }
+  .isl-form-label { font-size: 0.75rem; color: var(--secondary-text-color); }
   .isl-form-row { display: flex; gap: 8px; }
   .isl-form-row > label { min-width: 0; }
   .isl-form-actions { display: flex; gap: 8px; justify-content: flex-end; }
@@ -795,8 +1537,8 @@ const TILE_BOARD_STYLES = `
     border: 1px solid var(--divider-color);
     background: var(--card-background-color);
     color: var(--primary-text-color);
-    border-radius: 8px; padding: 6px 12px;
-    font-size: 0.85rem; cursor: pointer;
+    border-radius: 8px; padding: 6px 12px; min-height: 44px;
+    font-family: inherit; font-size: 0.95rem; cursor: pointer;
   }
   .isl-btn:hover { background: var(--secondary-background-color); }
   .isl-btn.primary {
@@ -807,10 +1549,6 @@ const TILE_BOARD_STYLES = `
   .isl-btn.danger {
     color: var(--error-color); border-color: var(--error-color);
   }
-  .isl-form textarea {
-    min-height: 80px; resize: vertical;
-    font-family: var(--code-font-family, monospace);
-  }
 `;
 
 /* ------------------------------------------------------------------ */
@@ -820,36 +1558,40 @@ const TILE_BOARD_STYLES = `
 const LIST_DEFAULTS = {
   list_id: "",
   title: "",
-  hide_completed: true,
   display_order: "manual",
   show_count: true,
   // "auto" = the list's language, else the viewer's HA language.
   language: "auto",
   // Text options: "" = the translated default (see I18N).
   count_template: "",
-  list_heading: "",
-  list_heading_icon: "mdi:format-list-checks",
+  list_heading_icon: "", // by the list's name
   add_placeholder: "",
   add_button_icon: "mdi:plus",
   add_button_label: "",
-  remove_icon: "mdi:close",
   remove_label: "",
   empty_list_text: "",
   clear_completed: true,
   clear_completed_label: "",
-  clear_completed_icon: "mdi:broom",
-  clear_completed_color: "orange",
-  // AI sort (OpenRouter, configured in the integration's options). When
-  // on and a key is chosen, an "AI sort - <key>" button sits top-right.
-  ai_sort: false,
-  ai_sort_key: "",
+  // The AI sort button; which shop, and whether it shows, is set up for the
+  // list in the integration (see _shop).
   ai_sort_label: "",
   ai_sort_icon: "mdi:creation",
-  // Undo button (top-right): last 10 completions, renames, quick-adds and
+  // Undo button: last 10 completions, renames, quick-adds and
   // recipe adds on this list, kept by the backend for all cards/devices.
   show_undo: true,
   undo_icon: "mdi:undo",
 };
+
+/**
+ * Before 3.9.0 the list had a heading of its own, besides the title, and
+ * `hide_completed`, which is now a setting of the list in the integration.
+ */
+const upToDate = ({ list_heading, hide_completed, ...config }) =>
+  ({ ...config, title: config.title || list_heading || "" });
+
+/** The name a list gets by default is the integration's, so it is translated. */
+const listName = (lang, name) =>
+  (!name || name === "Intelligent Shopping List" ? tr(lang, "list_name") : name);
 
 class IntelligentShoppingListCard extends IslBaseCard {
   static getConfigElement() { return createEditor(EDITOR_LIST); }
@@ -857,23 +1599,19 @@ class IntelligentShoppingListCard extends IslBaseCard {
 
   constructor() {
     super();
-    this._editingUid = null;
-    this._drag = null;
-    this._pendingRender = false;
-    this._visibleUids = [];
+    this._rows = null; // IslRows, once rendered
+    this._basket = null; // the same, for completed items
+    this._basketOpen = false; // "Show more" was tapped
     this._aiBusy = false;
-    this._aiResize = null;
     this._undoBusy = false;
   }
 
   _normalizeConfig(config) {
-    return { ...LIST_DEFAULTS, ...config };
+    return { ...LIST_DEFAULTS, ...upToDate(config) };
   }
 
   disconnectedCallback() {
-    if (this._drag) this._dragEnd(false);
-    this._aiResize?.disconnect();
-    this._aiResize = null;
+    this._rows?.cancelDrag();
     super.disconnectedCallback();
   }
 
@@ -884,7 +1622,6 @@ class IntelligentShoppingListCard extends IslBaseCard {
   _textDefaults() {
     return {
       count_template: "count_template",
-      list_heading: "list_heading",
       add_placeholder: "add_placeholder",
       add_button_label: "add_button_label",
       remove_label: "remove_label",
@@ -895,10 +1632,7 @@ class IntelligentShoppingListCard extends IslBaseCard {
   }
 
   getCardSize() {
-    const base = this._config?.show_count ? 2 : 1;
-    const list = Math.min(8, Math.max(2, this._snap.items.length));
-    const clear = this._config?.clear_completed ? 1 : 0;
-    return base + list + clear;
+    return 3 + Math.min(8, Math.max(2, this._snap.items.length));
   }
 
   _onSnapshot() {
@@ -915,26 +1649,48 @@ class IntelligentShoppingListCard extends IslBaseCard {
     );
   }
 
-  _toggle(item) {
-    const newStatus =
-      item.status === "completed" ? "needs_action" : "completed";
-    this._send("update", { uid: item.uid, status: newStatus }).catch((e) =>
-      console.error("isl update failed", e)
-    );
+  /** Tick a row's items off, or back on; `label` names them in the undo. */
+  _toggle({ items, text: label }) {
+    const status =
+      items[0].status === "completed" ? "needs_action" : "completed";
+    const oneByOne = () =>
+      Promise.all(items.map(({ uid }) => this._send("update", { uid, status })));
+    const sent = items.length === 1
+      ? oneByOne()
+      : this._send("update_many", { uids: items.map((i) => i.uid), status, label })
+        .catch((e) => {
+          // A backend older than 3.9.0: one undo step per item instead.
+          if ((e?.code || e?.error?.code) === "unknown_command") return oneByOne();
+          throw e;
+        });
+    sent.catch((e) => console.error("isl update failed", e));
   }
 
-  _remove(item) {
-    this._send("remove", { uid: item.uid }).catch((e) =>
-      console.error("isl remove failed", e)
-    );
+  /** Remove a row's items, as one undo step that `label` names. */
+  _remove({ items, text: label }) {
+    this._send("remove", { uid: items.map((i) => i.uid), label }).catch((e) => {
+      // A backend older than 3.9.0: one at a time.
+      if ((e?.code || e?.error?.code) !== "invalid_format") throw e;
+      return Promise.all(items.map(({ uid }) => this._send("remove", { uid })));
+    }).catch((e) => console.error("isl remove failed", e));
   }
 
-  _renameItem(item, newSummary) {
-    const trimmed = (newSummary || "").trim();
-    if (!trimmed || trimmed === item.summary) return;
-    this._send("update", { uid: item.uid, summary: trimmed }).catch((e) =>
-      console.error("isl rename failed", e)
-    );
+  /** Give a row a new text. For added-up items it replaces the total. */
+  _rename(row, summary) {
+    const [first, ...others] = row.items;
+    const update = () => this._send("update", { uid: first.uid, summary });
+    const sent = !others.length
+      ? update()
+      : this._send("replace", {
+        uids: row.items.map((i) => i.uid), summary, label: row.text,
+      }).catch((e) => {
+        // A backend older than 3.9.0: the first item takes the new text.
+        if ((e?.code || e?.error?.code) !== "unknown_command") throw e;
+        return Promise.all([
+          update(), ...others.map(({ uid }) => this._send("remove", { uid })),
+        ]);
+      });
+    sent.catch((e) => console.error("isl rename failed", e));
   }
 
   _clearCompleted() {
@@ -943,10 +1699,28 @@ class IntelligentShoppingListCard extends IslBaseCard {
     );
   }
 
+  /**
+   * The shop this list is sorted for: {shop, ai_sort}. Set in the
+   * integration's settings, so it is the same on every dashboard. The card's
+   * own `ai_sort` and `ai_sort_key`, from before 3.9.0, count only while the
+   * list was never set up there.
+   */
+  _shop() {
+    const { ai_sort, ai_sort_key } = this._config || {};
+    return this._snap.shop_setup
+      || { shop: ai_sort ? String(ai_sort_key || "").trim() : "", ai_sort };
+  }
+
+  _setup() {
+    const { shop, ai_sort } = this._shop();
+    return JSON.stringify([this._lang(), this._snap.name, shop, ai_sort]);
+  }
+
   /* ----- AI sort ----- */
 
   _aiEnabled() {
-    return !!(this._config?.ai_sort && String(this._config.ai_sort_key || "").trim());
+    const { shop, ai_sort } = this._shop();
+    return !!(shop && ai_sort);
   }
 
   _setAiBusy(busy) {
@@ -961,7 +1735,7 @@ class IntelligentShoppingListCard extends IslBaseCard {
 
   async _aiSort() {
     if (this._aiBusy || !this._aiEnabled()) return;
-    const key = String(this._config.ai_sort_key).trim();
+    const { shop: key } = this._shop();
     this._setAiBusy(true);
     try {
       // The backend reorders and pushes a fresh snapshot to every card.
@@ -1066,56 +1840,24 @@ class IntelligentShoppingListCard extends IslBaseCard {
     }
   }
 
-  _wireTopActions() {
-    this._aiResize?.disconnect();
-    this._aiResize = null;
-    const bar = this.querySelector('[data-isl="top-actions"]');
-    if (!bar) return;
-    const ai = this.querySelector('[data-isl="ai-sort"]');
-    if (ai) ai.addEventListener("click", () => this._aiSort());
-    const undo = this.querySelector('[data-isl="undo"]');
-    if (undo) undo.addEventListener("click", () => this._undo());
-    // Reserve room on the right of the top rows so nothing runs under the
-    // buttons; tracks the bar's real width (label length, font, theme).
-    const root = bar.parentElement;
-    const apply = () => {
-      if (bar.offsetWidth) {
-        root.style.setProperty("--isl-top-pad", `${bar.offsetWidth + 8}px`);
-      }
-    };
-    if (window.ResizeObserver) {
-      this._aiResize = new ResizeObserver(apply);
-      this._aiResize.observe(bar);
-    }
-    apply();
-    this._setAiBusy(this._aiBusy);
-    this._renderUndo();
-  }
-
-  /* ----- Reordering ----- */
-
-  _notify(message) {
-    this.dispatchEvent(new CustomEvent("hass-notification", {
-      detail: { message }, bubbles: true, composed: true,
-    }));
-  }
-
-  /** Move `uid` directly before `beforeUid` (null = end of list). */
-  _move(uid, beforeUid) {
-    // Optimistic local reorder — mirrors ListManager.move_item — so the
-    // row does not snap back while the round-trip is in flight.
-    const items = this._snap.items;
-    const moving = items.find((i) => i.uid === uid);
-    if (moving) {
-      const rest = items.filter((i) => i.uid !== uid);
-      let idx = beforeUid ? rest.findIndex((i) => i.uid === beforeUid) : -1;
-      if (idx < 0) idx = rest.length;
-      rest.splice(idx, 0, moving);
-      this._snap = { ...this._snap, items: rest };
-    }
-    this._pendingRender = false;
+  /** Move all items of `row` to before those of `before` (null: last). */
+  _move(row, before) {
+    // Shown at once — mirrors ListManager.move_items — so the row does not
+    // snap back while the round-trip is in flight.
+    const own = new Set(row.items.map((i) => i.uid));
+    const rest = this._snap.items.filter((i) => !own.has(i.uid));
+    const beforeUid = before?.id ?? null;
+    const at = before ? rest.findIndex((i) => i.uid === beforeUid) : rest.length;
+    rest.splice(at, 0, ...row.items);
+    this._snap = { ...this._snap, items: rest };
     this._renderList();
-    this._send("move", { uid, before_uid: beforeUid ?? null }).catch((e) => {
+    const uids = row.items.map((i) => i.uid);
+    const move = (uid) => this._send("move", { uid, before_uid: beforeUid });
+    move(uids.length > 1 ? uids : uids[0]).catch((e) => {
+      // A backend older than 3.9.0: one item at a time.
+      if ((e?.code || e?.error?.code) !== "invalid_format") throw e;
+      return Promise.all(uids.map(move));
+    }).catch((e) => {
       console.error("isl move failed", e);
       const code = e?.code || e?.error?.code;
       if (code === "unknown_command") {
@@ -1125,529 +1867,339 @@ class IntelligentShoppingListCard extends IslBaseCard {
     });
   }
 
-  _keyboardMove(uid, dir) {
-    const order = this._visibleUids;
-    const i = order.indexOf(uid);
-    const j = i + dir;
-    if (i < 0 || j < 0 || j >= order.length) return;
-    const before = dir < 0 ? order[j] : (order[j + 1] ?? null);
-    this._move(uid, before);
-    const h = this.querySelector(
-      `.isl-row[data-uid="${CSS.escape(uid)}"] [data-isl-action="drag"]`
-    );
-    if (h) h.focus();
-  }
-
-  _wireDrag(handle, row) {
-    // Pointer Events give one code path for mouse, touch and pen.
-    // `touch-action: none` on the handle (CSS) stops the browser from
-    // claiming the gesture for scrolling / pull-to-refresh.
-    handle.addEventListener("pointerdown", (e) => this._dragStart(e, handle, row));
-    // Belt and braces for WebViews that don't fully honour touch-action.
-    handle.addEventListener(
-      "touchmove",
-      (e) => { if (this._drag) e.preventDefault(); },
-      { passive: false }
-    );
-    handle.addEventListener("contextmenu", (e) => e.preventDefault());
-    handle.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-      e.preventDefault();
-      this._keyboardMove(row.getAttribute("data-uid"), e.key === "ArrowUp" ? -1 : 1);
-    });
-  }
-
-  _dragStart(e, handle, row) {
-    if (this._drag) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    e.preventDefault();
-    const list = row.parentElement;
-    const rect = row.getBoundingClientRect();
-    const d = {
-      pointerId: e.pointerId,
-      handle, row, list,
-      uid: row.getAttribute("data-uid"),
-      grab: e.clientY - rect.top,
-      y: e.clientY,
-      startOrder: [...list.querySelectorAll(".isl-row")].map((r) =>
-        r.getAttribute("data-uid")
-      ),
-      scroller: findScrollParent(list),
-      raf: 0,
-    };
-    d.onMove = (ev) => {
-      if (ev.pointerId !== d.pointerId) return;
-      ev.preventDefault();
-      d.y = ev.clientY;
-      this._dragUpdate();
-    };
-    d.onUp = (ev) => {
-      if (ev.pointerId !== d.pointerId) return;
-      this._dragEnd(ev.type === "pointerup");
-    };
-    d.tick = () => {
-      this._dragAutoScroll();
-      d.raf = requestAnimationFrame(d.tick);
-    };
-    this._drag = d;
-    // Track the pointer on the window (capture phase) rather than relying on
-    // pointer capture: capture is silently dropped whenever the captured
-    // element is re-parented, and some HA containers stop propagation.
-    try { handle.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
-    window.addEventListener("pointermove", d.onMove, { capture: true, passive: false });
-    window.addEventListener("pointerup", d.onUp, true);
-    window.addEventListener("pointercancel", d.onUp, true);
-    row.classList.add("isl-row--dragging");
-    list.classList.add("isl-list--dragging");
-    d.raf = requestAnimationFrame(d.tick);
-  }
-
-  _dragUpdate() {
-    const d = this._drag;
-    if (!d) return;
-    const { row, list } = d;
-    // Swap with any neighbour whose midpoint the pointer has crossed.
-    // Always move the *neighbour*, never the dragged row: re-parenting the
-    // dragged row detaches its handle, which releases pointer capture.
-    for (let moved = true; moved; ) {
-      moved = false;
-      const prev = row.previousElementSibling;
-      const next = row.nextElementSibling;
-      if (prev?.classList.contains("isl-row")) {
-        const r = prev.getBoundingClientRect();
-        if (d.y < r.top + r.height / 2) {
-          list.insertBefore(prev, row.nextElementSibling);
-          moved = true;
-          continue;
-        }
-      }
-      if (next?.classList.contains("isl-row")) {
-        const r = next.getBoundingClientRect();
-        if (d.y > r.top + r.height / 2) {
-          list.insertBefore(next, row);
-          moved = true;
-        }
-      }
-    }
-    // Make the row follow the pointer, clamped to the list's bounds.
-    row.style.transform = "";
-    const natural = row.getBoundingClientRect().top;
-    const lr = list.getBoundingClientRect();
-    const top = Math.min(
-      Math.max(d.y - d.grab, lr.top),
-      lr.bottom - row.offsetHeight
-    );
-    row.style.transform = `translateY(${top - natural}px)`;
-  }
-
-  _dragAutoScroll() {
-    const d = this._drag;
-    if (!d) return;
-    const docScroller = d.scroller === (document.scrollingElement || document.documentElement);
-    let top = 0;
-    let bottom = window.innerHeight;
-    if (!docScroller) {
-      const r = d.scroller.getBoundingClientRect();
-      top = Math.max(top, r.top);
-      bottom = Math.min(bottom, r.bottom);
-    }
-    const edge = Math.min(80, (bottom - top) * 0.15);
-    let dy = 0;
-    if (d.y < top + edge) dy = -Math.ceil(((top + edge - d.y) / edge) * 16);
-    else if (d.y > bottom - edge) dy = Math.ceil(((d.y - (bottom - edge)) / edge) * 16);
-    if (!dy) return;
-    if (docScroller) window.scrollBy(0, dy);
-    else d.scroller.scrollTop += dy;
-    this._dragUpdate();
-  }
-
-  _dragEnd(commit) {
-    const d = this._drag;
-    if (!d) return;
-    this._drag = null;
-    cancelAnimationFrame(d.raf);
-    window.removeEventListener("pointermove", d.onMove, true);
-    window.removeEventListener("pointerup", d.onUp, true);
-    window.removeEventListener("pointercancel", d.onUp, true);
-    try { d.handle.releasePointerCapture(d.pointerId); } catch (_) { /* ignore */ }
-    d.row.style.transform = "";
-    d.row.classList.remove("isl-row--dragging");
-    d.list.classList.remove("isl-list--dragging");
-
-    const order = [...d.list.querySelectorAll(".isl-row")].map((r) =>
-      r.getAttribute("data-uid")
-    );
-    if (commit && order.join("\n") !== d.startOrder.join("\n")) {
-      const i = order.indexOf(d.uid);
-      this._move(d.uid, order[i + 1] ?? null);
-    } else {
-      // Restore the canonical order and apply any snapshot deferred mid-drag.
-      this._pendingRender = false;
-      this._renderList();
-    }
-    this._renderCount();
-  }
-
   _render() {
     if (!this._config) return;
-    if (this._drag) this._dragEnd(false);
+    this._rows?.cancelDrag();
     const cfg = this._config;
-    this._renderedLang = this._lang();
+    this._renderedSetup = this._setup();
+    const button = (name, icon, label) => `
+      <button type="button" class="isl-round-btn" data-isl="${name}"
+        title="${escapeAttr(label)}" aria-label="${escapeAttr(label)}">
+        <ha-icon icon="${escapeAttr(icon)}"></ha-icon>
+      </button>`;
 
     this.innerHTML = `
       <ha-card>
         <style>${this._styles()}</style>
-        <div class="isl-card-root${this._aiEnabled() || this._undoEnabled() ? " isl-top-on" : ""}">
-          ${cfg.title ? `<div class="isl-title">${escapeHtml(cfg.title)}</div>` : ""}
-          <div class="isl-count" data-isl="count"></div>
-
-          <div class="isl-board-head">
-            <ha-icon icon="${escapeAttr(cfg.list_heading_icon)}"></ha-icon>
-            <span>${escapeHtml(this._txt("list_heading"))}</span>
+        <div class="isl-card-root">
+          <div class="isl-top">
+            ${cfg.list_heading_icon ? `<ha-icon icon="${escapeAttr(cfg.list_heading_icon)}"></ha-icon>` : ""}
+            <div class="isl-top-text">
+              <div class="isl-title">${escapeHtml(cfg.title || listName(this._lang(), this._snap.name))}</div>
+              <div class="isl-count" data-isl="count"></div>
+            </div>
+            ${this._undoEnabled() ? button("undo", cfg.undo_icon || "mdi:undo", this._t("undo_none")) : ""}
+            ${this._aiEnabled() ? button("ai-sort", cfg.ai_sort_icon || "mdi:creation", this._txt("ai_sort_label")) : ""}
           </div>
-          <div class="isl-add-row">
-            <input
-              type="text"
-              class="isl-input"
-              data-isl="input"
-              placeholder="${escapeAttr(this._txt("add_placeholder"))}"
-              autocomplete="off"
-            />
-            <button class="isl-add-btn" data-isl="add" title="${escapeAttr(this._txt("add_button_label"))}">
-              <ha-icon icon="${escapeAttr(cfg.add_button_icon)}"></ha-icon>
-            </button>
-          </div>
+          ${addLineHtml({
+            placeholder: this._txt("add_placeholder"),
+            label: this._txt("add_button_label"),
+            icon: cfg.add_button_icon,
+          })}
           <div class="isl-list" data-isl="list"></div>
-
-          <div data-isl="clear-section" style="display:${cfg.clear_completed ? "" : "none"}">
-            <button class="isl-clear" data-isl="clear">
-              <ha-icon icon="${escapeAttr(cfg.clear_completed_icon)}"></ha-icon>
-              <span>${escapeHtml(this._txt("clear_completed_label"))}</span>
-            </button>
+          <div data-isl="basket" hidden>
+            <div class="isl-basket-head">
+              <span>${escapeHtml(this._t("basket"))}</span>
+              ${cfg.clear_completed ? `
+                <button type="button" class="isl-clear" data-isl="clear">${escapeHtml(this._txt("clear_completed_label"))}</button>` : ""}
+            </div>
+            <div class="isl-list" data-isl="basket-list"></div>
+            <button type="button" class="isl-more" data-isl="more" hidden></button>
           </div>
-          ${this._aiEnabled() || this._undoEnabled() ? `
-            <div class="isl-top-actions" data-isl="top-actions">
-              ${this._undoEnabled() ? `
-                <button type="button" class="isl-undo-btn" data-isl="undo" disabled
-                  title="${escapeAttr(this._t("undo_none"))}" aria-label="${escapeAttr(this._t("undo_none"))}">
-                  <ha-icon icon="${escapeAttr(cfg.undo_icon || "mdi:undo")}"></ha-icon>
-                </button>` : ""}
-              ${this._aiEnabled() ? `
-                <button type="button" class="isl-ai-btn" data-isl="ai-sort"
-                  title="${escapeAttr(this._t("ai_title", { key: String(cfg.ai_sort_key).trim() }))}">
-                  <ha-icon icon="${escapeAttr(cfg.ai_sort_icon || "mdi:creation")}"></ha-icon>
-                  <span>${escapeHtml(this._txt("ai_sort_label"))} - ${escapeHtml(String(cfg.ai_sort_key).trim())}</span>
-                </button>` : ""}
-            </div>` : ""}
         </div>
       </ha-card>
     `;
 
-    const input = this.querySelector('[data-isl="input"]');
-    const addBtn = this.querySelector('[data-isl="add"]');
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        const v = input.value;
-        input.value = "";
-        this._addItem(v);
-      }
+    wireAddLine(this, (text) => this._addItem(text));
+    const handlers = {
+      onToggle: (row) => this._toggle(row),
+      onRemove: (row) => this._remove(row),
+      onRename: (row, text) => this._rename(row, text),
+      onMove: (row, place) => this._move(row, place),
+    };
+    this._rows = new IslRows(this.querySelector('[data-isl="list"]'), handlers);
+    this._basket = new IslRows(this.querySelector('[data-isl="basket-list"]'), handlers);
+    const wire = (name, run) =>
+      this.querySelector(`[data-isl="${name}"]`)?.addEventListener("click", run);
+    wire("clear", () => this._clearCompleted());
+    wire("more", () => {
+      this._basketOpen = !this._basketOpen;
+      this._renderList();
     });
-    addBtn.addEventListener("click", () => {
-      const v = input.value;
-      input.value = "";
-      this._addItem(v);
-    });
-
-    if (cfg.clear_completed) {
-      this.style.setProperty(
-        "--isl-clear-color",
-        `var(--${cfg.clear_completed_color}-color, var(--primary-color))`
-      );
-      this.querySelector('[data-isl="clear"]').addEventListener("click", () =>
-        this._clearCompleted()
-      );
-    }
-    this._wireTopActions();
+    wire("undo", () => this._undo());
+    wire("ai-sort", () => this._aiSort());
 
     this._rendered = true;
-    this._renderList();
-    this._renderCount();
+    this._setAiBusy(this._aiBusy);
+    this._onSnapshot();
   }
 
+  /** "6 items · Supermarket", or the card's own text for it. */
   _renderCount() {
-    if (!this._rendered || !this._config?.show_count) return;
+    if (!this._rendered) return;
     const el = this.querySelector('[data-isl="count"]');
-    if (!el) return;
-    const count = this._snap.items.filter(
-      (i) => i.status !== "completed"
+    const { count_template, show_count } = this._config;
+    const n = groupItems(
+      this._lang(), this._snap.items.filter((i) => i.status !== "completed")
     ).length;
-    const text = this._txt("count_template").replace(
-      /\{count\}/g, String(count)
-    );
-    el.innerHTML = renderMarkdownInline(text);
+    if (show_count && count_template) {
+      el.innerHTML = renderMarkdownInline(count_template.replace(/\{count\}/g, String(n)));
+    } else {
+      const count = show_count && this._t(n === 1 ? "items_one" : "items_other", { n });
+      el.textContent = [count, this._shop().shop].filter(Boolean).join(" · ");
+    }
+    el.hidden = !el.textContent;
   }
 
   _renderList() {
     if (!this._rendered) return;
-    // Never rebuild the rows under an active drag; apply it when it ends.
-    if (this._drag) { this._pendingRender = true; return; }
-    const list = this.querySelector('[data-isl="list"]');
-    if (!list) return;
-
     const cfg = this._config;
-    let items = this._snap.items;
-    if (cfg.hide_completed) {
-      items = items.filter((i) => i.status !== "completed");
-    }
-    items = sortItems(items, cfg.display_order);
-    this._visibleUids = items.map((i) => i.uid);
-    const draggable = this._canReorder() && items.length > 1;
-
-    if (!items.length) {
-      list.innerHTML = `<div class="isl-empty">${escapeHtml(this._txt("empty_list_text"))}</div>`;
-      return;
-    }
-
-    // If a snapshot push arrives while the user is editing, preserve the
-    // half-typed value instead of resetting it to the persisted summary.
-    let inflight = null;
-    if (this._editingUid) {
-      const cur = this.querySelector(
-        `.isl-row[data-uid="${CSS.escape(this._editingUid)}"] .isl-summary-input`
-      );
-      if (cur) inflight = cur.value;
-    }
-
-    list.innerHTML = items
-      .map((item, idx) => {
-        const completed = item.status === "completed";
-        const editing = this._editingUid === item.uid;
-        const editValue = editing && inflight !== null ? inflight : item.summary || "";
-        const summaryHtml = editing
-          ? `<input class="isl-summary-input" data-isl-action="rename"
-              value="${escapeAttr(editValue)}" autocomplete="off" />`
-          : `<div class="isl-summary" data-isl-action="edit"
-              title="${escapeAttr(this._t("rename_hint"))}">${escapeHtml(item.summary || "")}</div>`;
-        return `
-          <div class="isl-row ${completed ? "isl-row--done" : ""}" data-uid="${escapeAttr(
-          item.uid
-        )}" data-idx="${idx}">
-            ${draggable
-              ? `<button type="button" class="isl-handle" data-isl-action="drag"
-                  title="${escapeAttr(this._t("drag_title"))}" aria-label="${escapeAttr(this._t("drag_aria"))}">
-                  <ha-icon icon="mdi:drag-vertical"></ha-icon>
-                </button>`
-              : ""}
-            <label class="isl-check">
-              <input type="checkbox" ${completed ? "checked" : ""} data-isl-action="toggle"/>
-              <span class="isl-checkmark"></span>
-            </label>
-            ${summaryHtml}
-            <button class="isl-del" data-isl-action="remove" title="${escapeAttr(this._txt("remove_label"))}">
-              <ha-icon icon="${escapeAttr(cfg.remove_icon)}"></ha-icon>
-            </button>
-          </div>
-        `;
-      })
-      .join("");
-
-    list.querySelectorAll(".isl-row").forEach((row) => {
-      const uid = row.getAttribute("data-uid");
-      const item = this._snap.items.find((i) => i.uid === uid);
-      if (!item) return;
-      row.querySelector('[data-isl-action="toggle"]')
-        .addEventListener("change", () => this._toggle(item));
-      const handle = row.querySelector('[data-isl-action="drag"]');
-      if (handle) this._wireDrag(handle, row);
-      row.querySelector('[data-isl-action="remove"]')
-        .addEventListener("click", (e) => {
-          e.stopPropagation();
-          this._remove(item);
-        });
-      const summary = row.querySelector('[data-isl-action="edit"]');
-      if (summary) {
-        summary.addEventListener("click", () => {
-          this._editingUid = item.uid;
-          this._renderList();
-          // focus the freshly-rendered input and select its content
-          const input = this.querySelector(
-            `.isl-row[data-uid="${CSS.escape(item.uid)}"] .isl-summary-input`
-          );
-          if (input) {
-            input.focus();
-            input.select();
-          }
-        });
-      }
-      const input = row.querySelector('[data-isl-action="rename"]');
-      if (input) {
-        const commit = () => {
-          this._editingUid = null;
-          this._renameItem(item, input.value);
-          this._renderList();
-        };
-        const cancel = () => {
-          this._editingUid = null;
-          this._renderList();
-        };
-        input.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") { e.preventDefault(); commit(); }
-          else if (e.key === "Escape") { e.preventDefault(); cancel(); }
-        });
-        input.addEventListener("blur", commit);
-      }
+    const rows = groupItems(
+      this._lang(), sortItems(this._snap.items, cfg.display_order),
+      tileUnits(this._snap.quick_add)
+    );
+    const open = rows.filter((row) => !row.done);
+    const done = this._snap.show_completed ? latestFirst(rows.filter((row) => row.done)) : [];
+    const options = { t: (key) => this._t(key), removeText: this._txt("remove_label") };
+    this._rows.render(open, {
+      ...options,
+      draggable: this._canReorder(),
+      emptyText: this._txt("empty_list_text"),
     });
+    this.querySelector('[data-isl="basket"]').hidden = !done.length;
+    // Its circles stand below the others, also when those have handles.
+    this.querySelector('[data-isl="basket-list"]').classList
+      .toggle("isl-indent", this._rows.hasHandles);
+    this._renderBasket(done, options);
+  }
+
+  /** The first few, and a button for the rest. */
+  _renderBasket(done, options) {
+    const limit = this._snap.completed_limit;
+    const more = done.length - limit;
+    if (more <= 0) this._basketOpen = false; // the next long basket starts folded
+    this._basket.render(this._basketOpen ? done : done.slice(0, limit), options);
+    const button = this.querySelector('[data-isl="more"]');
+    button.hidden = more <= 0;
+    button.textContent = this._t(this._basketOpen ? "show_fewer" : "show_more", { n: more });
+    button.setAttribute("aria-expanded", String(this._basketOpen));
   }
 
   _styles() {
     return `
-      .isl-title { font-size: 1.2rem; font-weight: 600; }
-      .isl-count { color: var(--secondary-text-color); font-size: 0.95rem; }
-      .isl-count strong { color: var(--primary-text-color); font-weight: 700; }
-      .isl-board-head {
-        display: flex; align-items: center; gap: 8px;
-        font-weight: 600; font-size: 1rem;
-        color: var(--primary-text-color);
-        border-bottom: 1px solid var(--divider-color);
-        padding-bottom: 6px;
-      }
-      .isl-board-head ha-icon { --mdc-icon-size: 20px; color: var(--primary-color); }
+      ${SHARED_STYLES}
       .isl-card-root { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
-      .isl-add-row { display: flex; gap: 8px; }
-      .isl-input {
-        flex: 1; background: var(--card-background-color);
+      .isl-top { display: flex; align-items: center; gap: 8px; }
+      .isl-top > ha-icon { flex: none; --mdc-icon-size: 24px; color: var(--primary-color); }
+      .isl-top-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .isl-title { font-size: 19px; font-weight: 700; line-height: 1.3; }
+      .isl-count { font-size: 15px; color: var(--secondary-text-color); }
+      .isl-count strong { color: var(--primary-text-color); font-weight: 700; }
+      .isl-round-btn {
+        flex: none; width: 44px; height: 44px; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--card-background-color);
         color: var(--primary-text-color);
         border: 1px solid var(--divider-color);
-        border-radius: 8px; padding: 8px 12px;
-        font-size: 0.95rem; outline: none;
+        border-radius: 50%; cursor: pointer;
       }
-      .isl-input:focus { border-color: var(--primary-color); }
-      .isl-add-btn {
-        background: var(--primary-color); color: var(--text-primary-color, #fff);
-        border: none; border-radius: 8px; width: 40px; cursor: pointer;
-        display: inline-flex; align-items: center; justify-content: center;
+      .isl-round-btn:hover:not([disabled]) { color: var(--primary-color); border-color: var(--primary-color); }
+      .isl-round-btn:focus-visible, .isl-clear:focus-visible, .isl-more:focus-visible {
+        outline: 2px solid var(--primary-color); outline-offset: 2px;
       }
-      .isl-add-btn ha-icon { --mdc-icon-size: 20px; }
-      .isl-list { display: flex; flex-direction: column; }
-      .isl-empty {
-        color: var(--secondary-text-color); font-style: italic; padding: 6px 0;
-      }
-      .isl-row {
-        display: flex; align-items: center; gap: 10px;
-        padding: 6px 0; border-bottom: 1px solid var(--divider-color);
-      }
-      .isl-row:last-child { border-bottom: none; }
-      .isl-row--done .isl-summary {
-        text-decoration: line-through; color: var(--secondary-text-color);
-      }
-      .isl-summary {
-        flex: 1; word-break: break-word; cursor: text;
-        padding: 2px 4px; border-radius: 4px;
-      }
-      .isl-summary:hover { background: var(--secondary-background-color); }
-      .isl-summary-input {
-        flex: 1; min-width: 0;
-        background: var(--card-background-color);
-        color: var(--primary-text-color);
-        border: 1px solid var(--primary-color);
-        border-radius: 6px;
-        padding: 4px 6px;
-        font-size: inherit; font-family: inherit;
-        outline: none;
-      }
-      .isl-check {
-        display: inline-flex; align-items: center; cursor: pointer; position: relative;
-      }
-      .isl-check input { opacity: 0; position: absolute; pointer-events: none; }
-      .isl-checkmark {
-        width: 20px; height: 20px; border-radius: 4px;
-        border: 2px solid var(--primary-color);
-        display: inline-block; position: relative; background: transparent;
-      }
-      .isl-check input:checked + .isl-checkmark { background: var(--primary-color); }
-      .isl-check input:checked + .isl-checkmark::after {
-        content: ""; position: absolute;
-        left: 5px; top: 1px; width: 5px; height: 10px;
-        border: solid var(--text-primary-color, #fff);
-        border-width: 0 2px 2px 0; transform: rotate(45deg);
-      }
-      .isl-handle {
-        flex: none; display: inline-flex; align-items: center; justify-content: center;
-        width: 32px; height: 40px; margin: -4px -6px -4px -8px; padding: 0;
-        background: transparent; border: none; border-radius: 6px;
-        color: var(--secondary-text-color); cursor: grab;
-        touch-action: none; user-select: none; -webkit-user-select: none;
-        -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
-      }
-      .isl-handle:hover { color: var(--primary-text-color); background: var(--secondary-background-color); }
-      .isl-handle:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
-      .isl-handle ha-icon { --mdc-icon-size: 20px; pointer-events: none; }
-      .isl-list--dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
-      .isl-list--dragging .isl-handle { cursor: grabbing; }
-      .isl-row--dragging {
-        position: relative; z-index: 2;
-        background: var(--card-background-color);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-        border-radius: 8px; border-bottom-color: transparent;
-      }
-      .isl-del {
-        background: transparent; border: none;
+      .isl-round-btn[disabled] { opacity: 0.4; cursor: default; }
+      .isl-round-btn ha-icon { --mdc-icon-size: 20px; }
+      .isl-round-btn.busy { cursor: progress; opacity: 0.7; }
+      .isl-round-btn.busy ha-icon { animation: isl-ai-spin 0.9s linear infinite; }
+      .isl-basket-head {
+        display: flex; align-items: center; justify-content: space-between;
+        min-height: 44px; font-size: 0.85rem; font-weight: 600;
         color: var(--secondary-text-color);
-        cursor: pointer; padding: 4px; border-radius: 4px;
       }
-      .isl-del:hover { color: var(--error-color); background: var(--secondary-background-color); }
-      .isl-del ha-icon { --mdc-icon-size: 18px; }
-      .isl-clear {
-        display: inline-flex; align-items: center; justify-content: center;
-        gap: 8px; width: 100%; padding: 10px 12px;
-        background: var(--secondary-background-color);
-        color: var(--isl-clear-color, var(--primary-color));
-        border: 1px solid var(--divider-color);
-        border-radius: 12px; cursor: pointer;
-        font-size: 0.95rem; font-weight: 500;
+      .isl-clear, .isl-more {
+        min-width: 44px; height: 44px; margin-inline: -8px; padding: 0 8px;
+        background: none; border: none; border-radius: 8px; cursor: pointer;
+        font: inherit; font-size: 0.95rem; color: var(--primary-color);
       }
-      .isl-clear:hover { background: var(--card-background-color); }
-      .isl-clear ha-icon { color: var(--isl-clear-color, var(--primary-color)); --mdc-icon-size: 20px; }
-      .isl-top-on { position: relative; }
-      .isl-top-on > .isl-title,
-      .isl-top-on > .isl-count,
-      .isl-top-on > .isl-board-head { padding-right: var(--isl-top-pad, 170px); }
-      .isl-top-actions {
-        position: absolute; top: 12px; right: 16px;
-        display: flex; align-items: center; gap: 6px;
-        max-width: calc(100% - 32px);
-      }
-      .isl-undo-btn {
-        flex: none; width: 30px; height: 30px; padding: 0;
-        display: inline-flex; align-items: center; justify-content: center;
-        background: var(--card-background-color);
-        color: var(--primary-text-color);
-        border: 1px solid var(--divider-color);
-        border-radius: 999px; cursor: pointer;
-      }
-      .isl-undo-btn:hover:not([disabled]) { color: var(--primary-color); border-color: var(--primary-color); }
-      .isl-undo-btn:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-      .isl-undo-btn[disabled] { opacity: 0.4; cursor: default; }
-      .isl-undo-btn ha-icon { --mdc-icon-size: 18px; }
-      .isl-ai-btn {
-        display: inline-flex; align-items: center; gap: 6px;
-        min-width: 0; height: 30px; box-sizing: border-box; padding: 0 10px;
-        background: var(--card-background-color);
-        color: var(--primary-color);
-        border: 1px solid var(--primary-color);
-        border-radius: 999px; cursor: pointer;
-        font-family: inherit; font-size: 0.85rem; font-weight: 500;
-        white-space: nowrap;
-      }
-      .isl-ai-btn span { overflow: hidden; text-overflow: ellipsis; }
-      .isl-ai-btn:hover { background: var(--secondary-background-color); }
-      .isl-ai-btn:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-      .isl-ai-btn[disabled] { cursor: progress; opacity: 0.7; }
-      .isl-ai-btn ha-icon { --mdc-icon-size: 16px; flex: none; }
-      .isl-ai-btn.busy ha-icon { animation: isl-ai-spin 0.9s linear infinite; }
       @keyframes isl-ai-spin { to { transform: rotate(360deg); } }
     `;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  What the quick-add and recipes cards share                         */
+/* ------------------------------------------------------------------ */
+
+class IslBoardCard extends IslBaseCard {
+  constructor() {
+    super();
+    this._editing = false;
+    this._form = null; // null | "new" | <uid>
+    this._sorter = new IslSorter({
+      columns: () => this._config.columns,
+      onMove: (uid, before) => this._moveTile(uid, before),
+      onCancel: () => this._renderBoard(),
+    });
+  }
+
+  /* ----- per card type ----- */
+
+  get _tiles() { return ""; } // the tiles' key in the snapshot
+  get _type() { return ""; } // the start of their commands
+  get _texts() { return {}; } // {edit, remove, create}: keys of the menu's and add tile's texts
+  _tileBody() { return ""; }
+  _tileHint() { return ""; }
+  _onTap() { /* override */ }
+
+  _onSnapshot() {
+    if (!this._form) this._renderBoard(); // don't wipe a half-filled form
+  }
+
+  _moveTile(uid, before_uid) {
+    // Shown at once; the backend's snapshot follows.
+    const all = this._snap[this._tiles];
+    const rest = all.filter((t) => t.uid !== uid);
+    const at = rest.findIndex((t) => t.uid === before_uid);
+    rest.splice(at < 0 ? rest.length : at, 0, all.find((t) => t.uid === uid));
+    this._snap = { ...this._snap, [this._tiles]: rest };
+    this._renderBoard();
+    this._send(`${this._type}/move`, { uid, before_uid }).catch((e) => {
+      console.error("isl move failed", e);
+      if ((e?.code || e?.error?.code) === "unknown_command") {
+        this._notify(this._t("needs_restart_move"));
+      }
+      this._subscribe(); // resync the order from the backend
+    });
+  }
+
+  _render() {
+    this._sorter.cancel();
+    const cfg = this._config;
+    this._renderedSetup = this._setup();
+    this.innerHTML = `
+      <ha-card>
+        <style>${TILE_BOARD_STYLES}</style>
+        <div class="isl-card-root">
+          <div class="isl-board-head">
+            <ha-icon icon="${escapeAttr(cfg.heading_icon)}"></ha-icon>
+            <span>${escapeHtml(this._txt("heading"))}</span>
+            <span class="spacer"></span>
+            ${cfg.allow_edit ? '<button type="button" class="isl-icon-btn" data-isl-action="toggle-edit"></button>' : ""}
+          </div>
+          <div data-isl="board"></div>
+        </div>
+      </ha-card>
+    `;
+    this._wireToolbar();
+    this._rendered = true;
+    this._renderBoard();
+  }
+
+  _wireToolbar() {
+    const btn = this.querySelector('[data-isl-action="toggle-edit"]');
+    if (!btn) return;
+    const show = () => {
+      const label = this._t(this._editing ? "done" : "edit");
+      btn.classList.toggle("active", this._editing);
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+      btn.innerHTML = this._editing ? escapeHtml(label) : '<ha-icon icon="mdi:pencil"></ha-icon>';
+    };
+    btn.addEventListener("click", () => {
+      this._editing = !this._editing;
+      this._form = null;
+      show();
+      this._renderBoard();
+    });
+    show();
+  }
+
+  _openForm(form) {
+    this._form = form;
+    this._renderBoard();
+  }
+
+  async _saveForm(values) {
+    if (!values.name) return;
+    if (this._form === "new") await this._send(`${this._type}/create`, values);
+    else await this._send(`${this._type}/update`, { uid: this._form, ...values });
+    this._openForm(null);
+  }
+
+  async _deleteTile(uid) {
+    const tile = this._snap[this._tiles].find((x) => x.uid === uid);
+    const res = await this._send(`${this._type}/remove`, { uid });
+    this._openForm(null);
+    // The undo button is on another card, which may not be on this page.
+    const undo_id = res?.undo_id;
+    if (!undo_id || !tile) return; // backend older than 3.9.0
+    this._notify(this._t(`removed_${this._type}`, { name: shorten(tile.name) }), {
+      duration: 8000,
+      action: {
+        text: this._t("undo"),
+        action: () => this._send("undo", { undo_id }).catch((e) =>
+          console.error("isl undo failed", e)),
+      },
+    });
+  }
+
+  _renderBoard() {
+    if (!this._rendered || this._sorter.active) return;
+    const board = this.querySelector('[data-isl="board"]');
+    if (!board) return;
+    const cfg = this._config;
+    const tiles = this._snap[this._tiles];
+
+    if (this._form) {
+      board.innerHTML = this._renderFormHtml();
+      this._wireForm(board);
+      return;
+    }
+
+    if (!tiles.length && !this._editing) {
+      board.innerHTML = `<div class="isl-empty">${escapeHtml(this._txt("empty_text"))}</div>`;
+      return;
+    }
+
+    const t = (key) => this._t(key);
+    const tileHtml = tiles.map((tile) => `
+      <div class="isl-tile" role="button" tabindex="0" data-uid="${escapeAttr(tile.uid)}"
+        style="--isl-tile-color: var(--${tile.color || cfg.default_color}-color, var(--primary-color))"
+        title="${escapeAttr(this._tileHint(tile))}">
+        <ha-icon icon="${escapeAttr(tile.icon || cfg.default_icon)}"></ha-icon>
+        ${this._tileBody(tile)}
+        ${this._editing ? (tiles.length > 1 ? handleHtml(t) : "") + dotsHtml(t) : ""}
+      </div>`).join("");
+    const addTile = this._editing ? `
+      <div class="isl-tile isl-add-tile" role="button" tabindex="0">
+        <ha-icon icon="mdi:plus"></ha-icon>
+        <span class="isl-tile-name">${escapeHtml(t(this._texts.create))}</span>
+      </div>` : "";
+    const html = `
+      <div class="isl-grid" style="grid-template-columns: repeat(${cfg.columns}, minmax(0, 1fr))">
+        ${tileHtml}${addTile}
+      </div>`;
+    IslSorter.keepFocus(board, () => { board.innerHTML = html; });
+
+    board.querySelector(".isl-add-tile")?.addEventListener("click", () => this._openForm("new"));
+    board.querySelectorAll(".isl-tile[data-uid]").forEach((el, i) => {
+      const { uid } = tiles[i];
+      if (!this._editing) {
+        el.addEventListener("click", () => this._onTap(tiles[i]));
+        return;
+      }
+      this._sorter.wire(el);
+      el.querySelector('[data-isl-action="menu"]').addEventListener("click", (e) =>
+        openMenu(e.currentTarget, [
+          { text: t(this._texts.edit), run: () => this._openForm(uid) },
+          { text: t(this._texts.remove), danger: true, run: () => this._deleteTile(uid) },
+        ]));
+    });
+    board.querySelectorAll(".isl-tile").forEach((el) => el.addEventListener("keydown", (e) => {
+      if (e.target !== el || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      el.click();
+    }));
   }
 }
 
@@ -1659,7 +2211,7 @@ const QUICK_ADD_DEFAULTS = {
   list_id: "",
   language: "auto",
   heading: "",
-  heading_icon: "mdi:flash",
+  heading_icon: "mdi:pin",
   columns: 3,
   default_icon: "mdi:basket-plus",
   default_color: "primary",
@@ -1667,15 +2219,19 @@ const QUICK_ADD_DEFAULTS = {
   allow_edit: true,
 };
 
-class IntelligentShoppingListQuickAddCard extends IslBaseCard {
+class IntelligentShoppingListQuickAddCard extends IslBoardCard {
   static getConfigElement() { return createEditor(EDITOR_QUICK_ADD); }
   static getStubConfig(hass) { return stubConfig(hass); }
 
-  constructor() {
-    super();
-    this._editing = false;
-    this._form = null; // null | "new" | <uid>
+  get _tiles() { return "quick_add"; }
+  get _type() { return "quick_add"; }
+  get _texts() { return { edit: "edit_item", remove: "remove_label", create: "add" }; }
+
+  _tileBody(tile) {
+    return `<span class="isl-tile-name">${itemHtml(makeRow(this._lang(), [tile.item || tile]))}</span>`;
   }
+
+  _onTap(tile) { this._addItem(tile.name); }
 
   _normalizeConfig(config) {
     const merged = { ...QUICK_ADD_DEFAULTS, ...config };
@@ -1689,10 +2245,6 @@ class IntelligentShoppingListQuickAddCard extends IslBaseCard {
 
   _textDefaults() { return { heading: "qa_heading", empty_text: "qa_empty_text" }; }
 
-  _onSnapshot() {
-    this._renderBoard();
-  }
-
   _addItem(name) {
     const trimmed = (name || "").trim();
     if (!trimmed) return;
@@ -1701,143 +2253,6 @@ class IntelligentShoppingListQuickAddCard extends IslBaseCard {
     this._send("add_or_increment", { summary: trimmed }).catch((e) =>
       console.error("isl add_or_increment failed", e)
     );
-  }
-
-  /* ----- Tile CRUD ----- */
-
-  async _saveNew(form) {
-    if (!form.name) return;
-    await this._send("quick_add/create", form);
-    this._form = null;
-    this._renderBoard();
-  }
-
-  async _saveEdit(uid, form) {
-    if (!form.name) return;
-    await this._send("quick_add/update", { uid, ...form });
-    this._form = null;
-    this._renderBoard();
-  }
-
-  async _deleteTile(uid) {
-    await this._send("quick_add/remove", { uid });
-    this._form = null;
-    this._renderBoard();
-  }
-
-  /* ----- Render ----- */
-
-  _render() {
-    const cfg = this._config;
-    this._renderedLang = this._lang();
-    this.innerHTML = `
-      <ha-card>
-        <style>${TILE_BOARD_STYLES}</style>
-        <div class="isl-card-root">
-          <div class="isl-board-head">
-            <ha-icon icon="${escapeAttr(cfg.heading_icon)}"></ha-icon>
-            <span>${escapeHtml(this._txt("heading"))}</span>
-            <span class="spacer"></span>
-            ${cfg.allow_edit ? `
-              <button class="isl-icon-btn" data-isl-action="toggle-edit" title="${escapeAttr(this._t("edit"))}">
-                <ha-icon icon="mdi:pencil"></ha-icon>
-              </button>` : ""}
-          </div>
-          <div data-isl="board"></div>
-        </div>
-      </ha-card>
-    `;
-    this._wireToolbar();
-    this._rendered = true;
-    this._renderBoard();
-  }
-
-  _wireToolbar() {
-    const btn = this.querySelector('[data-isl-action="toggle-edit"]');
-    if (btn) {
-      btn.addEventListener("click", () => {
-        this._editing = !this._editing;
-        this._form = null;
-        btn.classList.toggle("active", this._editing);
-        this._renderBoard();
-      });
-    }
-  }
-
-  _renderBoard() {
-    if (!this._rendered) return;
-    const board = this.querySelector('[data-isl="board"]');
-    if (!board) return;
-    const cfg = this._config;
-    const tiles = this._snap.quick_add;
-
-    if (this._form) {
-      board.innerHTML = this._renderFormHtml();
-      this._wireForm(board);
-      return;
-    }
-
-    if (!tiles.length && !this._editing) {
-      board.innerHTML = `<div class="isl-empty">${escapeHtml(this._txt("empty_text"))}</div>`;
-      return;
-    }
-
-    const tileHtml = tiles.map((t, idx) => {
-      const color = t.color || cfg.default_color;
-      const icon = t.icon || cfg.default_icon;
-      return `
-        <div class="isl-tile" role="button" tabindex="0" data-uid="${escapeAttr(t.uid)}"
-          style="--isl-tile-color: var(--${color}-color, var(--primary-color))">
-          <ha-icon icon="${escapeAttr(icon)}"></ha-icon>
-          <span class="isl-tile-name">${escapeHtml(t.name)}</span>
-          ${this._editing ? `
-            <span class="isl-tile-actions">
-              <button class="edit" data-isl-action="edit" data-uid="${escapeAttr(t.uid)}" title="${escapeAttr(this._t("edit"))}">
-                <ha-icon icon="mdi:pencil"></ha-icon>
-              </button>
-              <button class="delete" data-isl-action="delete" data-uid="${escapeAttr(t.uid)}" title="${escapeAttr(this._t("delete"))}">
-                <ha-icon icon="mdi:close"></ha-icon>
-              </button>
-            </span>` : ""}
-        </div>
-      `;
-    }).join("");
-
-    const addTile = this._editing ? `
-      <div class="isl-tile isl-add-tile" role="button" tabindex="0" data-isl-action="new">
-        <ha-icon icon="mdi:plus"></ha-icon>
-        <span class="isl-tile-name">${escapeHtml(this._t("add"))}</span>
-      </div>` : "";
-
-    board.innerHTML = `
-      <div class="isl-grid" style="grid-template-columns: repeat(${cfg.columns}, minmax(0, 1fr))">
-        ${tileHtml}${addTile}
-      </div>
-    `;
-
-    board.querySelectorAll(".isl-tile").forEach((tile) => {
-      const uid = tile.getAttribute("data-uid");
-      tile.addEventListener("click", (e) => {
-        const actionEl = e.target.closest("[data-isl-action]");
-        const action = actionEl?.getAttribute("data-isl-action");
-        if (action === "edit") {
-          e.stopPropagation();
-          this._form = uid;
-          this._renderBoard();
-        } else if (action === "delete") {
-          e.stopPropagation();
-          this._deleteTile(uid);
-        } else if (action === "new") {
-          e.stopPropagation();
-          this._form = "new";
-          this._renderBoard();
-        } else if (!this._editing) {
-          // tap-to-add to the shopping list
-          const tile = this._snap.quick_add.find((t) => t.uid === uid);
-          if (tile) this._addItem(tile.name);
-        }
-      });
-    });
   }
 
   _renderFormHtml() {
@@ -1870,7 +2285,7 @@ class IntelligentShoppingListQuickAddCard extends IslBaseCard {
           </label>
         </div>
         <div class="isl-form-actions">
-          ${!isNew ? `<button class="isl-btn danger" data-form-action="delete">${escapeHtml(this._t("delete"))}</button>` : ""}
+          ${!isNew ? `<button class="isl-btn danger" data-form-action="delete">${escapeHtml(this._t("remove_label"))}</button>` : ""}
           <span class="spacer"></span>
           <button class="isl-btn" data-form-action="cancel">${escapeHtml(this._t("cancel"))}</button>
           <button class="isl-btn primary" data-form-action="save">${escapeHtml(this._t(isNew ? "add" : "save"))}</button>
@@ -1902,9 +2317,7 @@ class IntelligentShoppingListQuickAddCard extends IslBaseCard {
       color: get("color"),
     });
     root.querySelector('[data-form-action="save"]').addEventListener("click", () => {
-      const form = collect();
-      if (this._form === "new") this._saveNew(form);
-      else this._saveEdit(this._form, form);
+      this._saveForm(collect());
     });
     root.querySelector('[data-form-action="cancel"]').addEventListener("click", () => {
       this._form = null;
@@ -1937,15 +2350,26 @@ const RECIPES_DEFAULTS = {
   allow_edit: true,
 };
 
-class IntelligentShoppingListRecipesCard extends IslBaseCard {
+class IntelligentShoppingListRecipesCard extends IslBoardCard {
   static getConfigElement() { return createEditor(EDITOR_RECIPES); }
   static getStubConfig(hass) { return stubConfig(hass); }
 
-  constructor() {
-    super();
-    this._editing = false;
-    this._form = null;
+  get _tiles() { return "recipes"; }
+  get _type() { return "recipe"; }
+  get _texts() { return { edit: "edit_recipe", remove: "delete_recipe", create: "new_recipe" }; }
+
+  _tileBody({ name, ingredients = [] }) {
+    const n = ingredients.length;
+    return `
+      <span class="isl-tile-name">${escapeHtml(name)}</span>
+      <span class="isl-tile-sub">${escapeHtml(this._t(n === 1 ? "items_one" : "items_other", { n }))}</span>`;
   }
+
+  _tileHint({ items, ingredients = [] }) {
+    return (items ? groupItems(this._lang(), items).map((i) => i.text) : ingredients).join(", ");
+  }
+
+  _onTap(recipe) { this._applyRecipe(recipe); }
 
   _normalizeConfig(config) {
     const merged = { ...RECIPES_DEFAULTS, ...config };
@@ -1959,10 +2383,6 @@ class IntelligentShoppingListRecipesCard extends IslBaseCard {
   }
 
   _textDefaults() { return { heading: "rc_heading", empty_text: "rc_empty_text" }; }
-
-  _onSnapshot() {
-    this._renderBoard();
-  }
 
   _applyRecipe(recipe) {
     const ingredients = (recipe?.ingredients || [])
@@ -1984,152 +2404,12 @@ class IntelligentShoppingListRecipesCard extends IslBaseCard {
       .catch((e) => console.error("isl add_many failed", e));
   }
 
-  /* ----- Recipe CRUD ----- */
-
-  async _saveNew(form) {
-    if (!form.name) return;
-    await this._send("recipe/create", form);
-    this._form = null;
-    this._renderBoard();
-  }
-
-  async _saveEdit(uid, form) {
-    if (!form.name) return;
-    await this._send("recipe/update", { uid, ...form });
-    this._form = null;
-    this._renderBoard();
-  }
-
-  async _deleteRecipe(uid) {
-    await this._send("recipe/remove", { uid });
-    this._form = null;
-    this._renderBoard();
-  }
-
-  /* ----- Render ----- */
-
-  _render() {
-    const cfg = this._config;
-    this._renderedLang = this._lang();
-    this.innerHTML = `
-      <ha-card>
-        <style>${TILE_BOARD_STYLES}</style>
-        <div class="isl-card-root">
-          <div class="isl-board-head">
-            <ha-icon icon="${escapeAttr(cfg.heading_icon)}"></ha-icon>
-            <span>${escapeHtml(this._txt("heading"))}</span>
-            <span class="spacer"></span>
-            ${cfg.allow_edit ? `
-              <button class="isl-icon-btn" data-isl-action="toggle-edit" title="${escapeAttr(this._t("edit"))}">
-                <ha-icon icon="mdi:pencil"></ha-icon>
-              </button>` : ""}
-          </div>
-          <div data-isl="board"></div>
-        </div>
-      </ha-card>
-    `;
-    this._wireToolbar();
-    this._rendered = true;
-    this._renderBoard();
-  }
-
-  _wireToolbar() {
-    const btn = this.querySelector('[data-isl-action="toggle-edit"]');
-    if (btn) {
-      btn.addEventListener("click", () => {
-        this._editing = !this._editing;
-        this._form = null;
-        btn.classList.toggle("active", this._editing);
-        this._renderBoard();
-      });
-    }
-  }
-
-  _renderBoard() {
-    if (!this._rendered) return;
-    const board = this.querySelector('[data-isl="board"]');
-    if (!board) return;
-    const cfg = this._config;
-    const recipes = this._snap.recipes;
-
-    if (this._form) {
-      board.innerHTML = this._renderFormHtml();
-      this._wireForm(board);
-      return;
-    }
-
-    if (!recipes.length && !this._editing) {
-      board.innerHTML = `<div class="isl-empty">${escapeHtml(this._txt("empty_text"))}</div>`;
-      return;
-    }
-
-    const tileHtml = recipes.map((r) => {
-      const color = r.color || cfg.default_color;
-      const icon = r.icon || cfg.default_icon;
-      const count = (r.ingredients || []).length;
-      return `
-        <div class="isl-tile" role="button" tabindex="0" data-uid="${escapeAttr(r.uid)}"
-          style="--isl-tile-color: var(--${color}-color, var(--primary-color))"
-          title="${escapeAttr((r.ingredients || []).join(", "))}">
-          <ha-icon icon="${escapeAttr(icon)}"></ha-icon>
-          <span class="isl-tile-name">${escapeHtml(r.name)}</span>
-          <span class="isl-tile-sub">${escapeHtml(this._t("recipe_count", { n: count }))}</span>
-          ${this._editing ? `
-            <span class="isl-tile-actions">
-              <button class="edit" data-isl-action="edit" data-uid="${escapeAttr(r.uid)}" title="${escapeAttr(this._t("edit"))}">
-                <ha-icon icon="mdi:pencil"></ha-icon>
-              </button>
-              <button class="delete" data-isl-action="delete" data-uid="${escapeAttr(r.uid)}" title="${escapeAttr(this._t("delete"))}">
-                <ha-icon icon="mdi:close"></ha-icon>
-              </button>
-            </span>` : ""}
-        </div>
-      `;
-    }).join("");
-
-    const addTile = this._editing ? `
-      <div class="isl-tile isl-add-tile" role="button" tabindex="0" data-isl-action="new">
-        <ha-icon icon="mdi:plus"></ha-icon>
-        <span class="isl-tile-name">${escapeHtml(this._t("new_recipe"))}</span>
-      </div>` : "";
-
-    board.innerHTML = `
-      <div class="isl-grid" style="grid-template-columns: repeat(${cfg.columns}, minmax(0, 1fr))">
-        ${tileHtml}${addTile}
-      </div>
-    `;
-
-    board.querySelectorAll(".isl-tile").forEach((tile) => {
-      const uid = tile.getAttribute("data-uid");
-      tile.addEventListener("click", (e) => {
-        const actionEl = e.target.closest("[data-isl-action]");
-        const action = actionEl?.getAttribute("data-isl-action");
-        if (action === "edit") {
-          e.stopPropagation();
-          this._form = uid;
-          this._renderBoard();
-        } else if (action === "delete") {
-          e.stopPropagation();
-          this._deleteRecipe(uid);
-        } else if (action === "new") {
-          e.stopPropagation();
-          this._form = "new";
-          this._renderBoard();
-        } else if (!this._editing) {
-          const recipe = this._snap.recipes.find((r) => r.uid === uid);
-          if (recipe) this._applyRecipe(recipe);
-        }
-      });
-    });
-  }
-
   _renderFormHtml() {
     const cfg = this._config;
     const isNew = this._form === "new";
     const recipe = isNew
       ? { name: "", icon: "", color: "", ingredients: [] }
       : (this._snap.recipes.find((r) => r.uid === this._form) || { name: "", icon: "", color: "", ingredients: [] });
-    const ingredientsText = (recipe.ingredients || []).join("\n");
     return `
       <div class="isl-form">
         <div class="isl-form-row">
@@ -2153,13 +2433,13 @@ class IntelligentShoppingListRecipesCard extends IslBaseCard {
             </select>
           </label>
         </div>
-        <label>
-          <span>${escapeHtml(this._t("ingredients_label"))}</span>
-          <textarea data-form="ingredients" rows="${Math.max(4, ingredientsText.split("\n").length)}"
-            placeholder="${escapeAttr(this._t("ingredients_ph")).replace(/\n/g, "&#10;")}">${escapeText(ingredientsText)}</textarea>
-        </label>
+        <span class="isl-form-label">${escapeHtml(this._t("ingredients_label"))}</span>
+        ${addLineHtml({
+          placeholder: this._t("ingredients_ph"), label: this._t("add"), icon: "mdi:plus",
+        })}
+        <div class="isl-list" data-isl="ingredients"></div>
         <div class="isl-form-actions">
-          ${!isNew ? `<button class="isl-btn danger" data-form-action="delete">${escapeHtml(this._t("delete"))}</button>` : ""}
+          ${!isNew ? `<button class="isl-btn danger" data-form-action="delete">${escapeHtml(this._t("delete_recipe"))}</button>` : ""}
           <span class="spacer"></span>
           <button class="isl-btn" data-form-action="cancel">${escapeHtml(this._t("cancel"))}</button>
           <button class="isl-btn primary" data-form-action="save">${escapeHtml(this._t(isNew ? "create" : "save"))}</button>
@@ -2184,17 +2464,14 @@ class IntelligentShoppingListRecipesCard extends IslBaseCard {
       const v = el?.value;
       return typeof v === "string" ? v : "";
     };
-    const collect = () => ({
-      name: get("name").trim(),
-      icon: get("icon").trim(),
-      color: get("color").trim(),
-      ingredients: get("ingredients")
-        .split("\n").map((s) => s.trim()).filter(Boolean),
-    });
-    root.querySelector('[data-form-action="save"]').addEventListener("click", () => {
-      const form = collect();
-      if (this._form === "new") this._saveNew(form);
-      else this._saveEdit(this._form, form);
+    const ingredients = this._wireIngredients(root, recipe);
+    root.querySelector('[data-form-action="save"]').addEventListener("click", async () => {
+      this._saveForm({
+        name: get("name").trim(),
+        icon: get("icon").trim(),
+        color: get("color").trim(),
+        ingredients: await ingredients(),
+      });
     });
     root.querySelector('[data-form-action="cancel"]').addEventListener("click", () => {
       this._form = null;
@@ -2203,10 +2480,68 @@ class IntelligentShoppingListRecipesCard extends IslBaseCard {
     const del = root.querySelector('[data-form-action="delete"]');
     if (del) {
       del.addEventListener("click", () => {
-        if (this._form && this._form !== "new") this._deleteRecipe(this._form);
+        if (this._form && this._form !== "new") this._deleteTile(this._form);
       });
     }
     root.querySelector('[data-form="name"]').focus();
+  }
+
+  /**
+   * The form's ingredients: the same rows and field as the shopping list,
+   * changed here only until one saves. Returns a function for the final texts.
+   */
+  _wireIngredients(root, recipe) {
+    let count = 0;
+    const own = (item) => ({ ...item, uid: `new-${count++}` });
+    let items = (recipe.items || (recipe.ingredients || []).map((summary) => ({ summary })))
+      .map(own);
+    const rows = new IslRows(root.querySelector('[data-isl="ingredients"]'), {
+      onRemove: (row) => replace(row, []),
+      onRename: (row, text) => change(text, (parts) => replace(row, parts)),
+      onMove: (row, before) => {
+        const rest = items.filter((i) => !row.items.includes(i));
+        rest.splice(before ? rest.indexOf(before.items[0]) : rest.length, 0, ...row.items);
+        items = rest;
+        show();
+      },
+    });
+    const show = () => rows.render(
+      groupItems(this._lang(), items, tileUnits(this._snap.quick_add)),
+      {
+        t: (key) => this._t(key), draggable: true,
+        removeText: this._t("remove_label"),
+      }
+    );
+    const replace = (row, parts) => {
+      const at = items.indexOf(row.items[0]);
+      items.splice(at, 1, ...parts);
+      items = items.filter((i) => !row.items.includes(i));
+      show();
+    };
+    // The backend reads the amounts; one text after the other, in order.
+    let work = Promise.resolve();
+    const change = (text, apply) => {
+      work = work.then(async () => {
+        let parts = [{ summary: text }]; // backend older than 3.9.0
+        try {
+          parts = (await this._send("split", { text })).items;
+        } catch (e) {
+          if ((e?.code || e?.error?.code) !== "unknown_command") {
+            console.error("isl split failed", e);
+          }
+        }
+        apply(parts.map(own));
+      });
+    };
+    const add = (text) => change(text, (parts) => { items.push(...parts); show(); });
+    wireAddLine(root, add);
+    show();
+    return async () => {
+      const input = root.querySelector('[data-isl="input"]');
+      if (input.value.trim()) add(input.value.trim());
+      await work;
+      return items.map((i) => i.summary);
+    };
   }
 }
 
@@ -2218,7 +2553,7 @@ class IntelligentShoppingListRecipesCard extends IslBaseCard {
 /*  one empty keeps that default.                                      */
 /*                                                                     */
 /*  Layout: the list, then what it shows, then texts and icons folded  */
-/*  away. Everything about AI sort sits in one box of its own.         */
+/*  away. The shop and AI sort are set up in the integration.          */
 /* ------------------------------------------------------------------ */
 
 const INTEGRATION_PATH = `/config/integrations/integration/${WS_DOMAIN}`;
@@ -2227,13 +2562,7 @@ const EDITOR_STYLES = `
   .isl-ed { display: flex; flex-direction: column; gap: 24px; }
   .isl-ed-hint { font-size: 0.85rem; color: var(--secondary-text-color); line-height: 1.4; }
   .isl-ed-warn { color: var(--warning-color); }
-  .isl-ed-ai {
-    display: flex; flex-direction: column; gap: 16px; padding: 16px;
-    border: 1px solid var(--divider-color); border-radius: 12px;
-  }
-  .isl-ed-ai-head { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-  .isl-ed-ai-head ha-icon { color: var(--primary-color); }
-  .isl-ed-ai a { color: var(--primary-color); }
+  .isl-ed-hint a { color: var(--primary-color); }
   .isl-ed [hidden] { display: none; }
 `;
 
@@ -2411,36 +2740,20 @@ class IslBaseEditor extends HTMLElement {
 /* --- list editor --- */
 
 class IntelligentShoppingListEditor extends IslBaseEditor {
-  constructor() {
-    super();
-    this._ai = null;      // {configured, model, keys, groups} from the backend
-    this._aiError = null; // error code if it could not be loaded
-  }
-
   _defaults() { return LIST_DEFAULTS; }
   _cardType() { return TYPE_LIST; }
   _textDefaults() { return IntelligentShoppingListCard.prototype._textDefaults(); }
 
-  async _load() {
-    const ai = this._hass.connection
-      .sendMessagePromise({ type: `${WS_DOMAIN}/ai/config` })
-      .then((res) => { this._ai = res; })
-      .catch((e) => {
-        this._aiError = e?.code || e?.error?.code || "error";
-        console.warn("isl editor: could not load AI settings", e);
-      });
-    await Promise.all([super._load(), ai]);
-    this._update();
-  }
+  setConfig(config) { super.setConfig(upToDate(config)); }
 
   _schema() {
+    const list = this._lists?.find((l) => l.list_id === this._config.list_id);
     return [
       this._fList(),
-      this._fText("title"),
+      { ...this._fText("title"), default: listName(this._cardLang(), list?.name) },
       this._group("ed_sec_display", "mdi:eye-outline", [
         this._fSelect("display_order",
           DISPLAY_ORDERS.map((o) => ({ value: o, label: this._t(`order_${o}`) }))),
-        this._fBool("hide_completed"),
         this._fBool("show_count"),
         this._fBool("show_undo"),
         this._fBool("clear_completed"),
@@ -2448,79 +2761,34 @@ class IntelligentShoppingListEditor extends IslBaseEditor {
       this._group("ed_sec_texts", "mdi:format-text", [
         { ...this._fLanguage(), help: "ed_texts_help" },
         this._grid(
-          this._fText("list_heading"), this._fText("count_template"),
-          this._fText("add_placeholder"), this._fText("empty_list_text"),
-          this._fText("add_button_label"), this._fText("remove_label"),
-          this._fText("clear_completed_label")),
+          this._fText("count_template"), this._fText("empty_list_text"),
+          this._fText("add_placeholder"), this._fText("add_button_label"),
+          this._fText("clear_completed_label"), this._fText("remove_label"),
+          this._fText("ai_sort_label")),
       ]),
       this._group("ed_sec_icons", "mdi:palette-outline", [
         this._grid(
           this._fIcon("list_heading_icon"), this._fIcon("add_button_icon"),
-          this._fIcon("remove_icon"), this._fIcon("undo_icon"),
-          this._fIcon("clear_completed_icon"), this._fColor("clear_completed_color")),
+          this._fIcon("undo_icon"), this._fIcon("ai_sort_icon")),
       ]),
     ];
   }
 
-  _aiSchema() {
-    if (!this._config.ai_sort) return [this._fBool("ai_sort")];
-    const cur = this._config.ai_sort_key;
-    const options = (this._ai?.keys || []).map((k) => ({ value: k, label: k }));
-    if (cur && !options.some((o) => o.value === cur)) {
-      options.push({ value: cur, label: this._ai ? `${cur} (${this._t("ed_unknown")})` : cur });
-    }
-    return [
-      this._fBool("ai_sort"),
-      this._fSelect("ai_sort_key", options),
-      this._grid(this._fText("ai_sort_label"), this._fIcon("ai_sort_icon")),
-    ];
-  }
-
-  /** [text, is it a problem?] */
-  _aiHint() {
-    if (this._aiError) {
-      const old = this._aiError === "unknown_command";
-      return [this._t(old ? "ed_ai_hint_restart" : "ed_ai_hint_error"), true];
-    }
-    if (!this._ai || !this._config.ai_sort) return ["", false];
-    if (!this._ai.configured) return [this._t("ed_ai_hint_not_configured"), true];
-    if (!this._ai.keys?.length) return [this._t("ed_ai_hint_no_keys"), true];
-    const order = this._config.display_order;
-    if (order !== "manual" && order !== "none") return [this._t("ed_ai_hint_order"), true];
-    const groups = this._ai.groups?.[this._config.ai_sort_key];
-    return [groups ? this._t("ed_ai_hint_groups", { groups: groups.join(", ") }) : "", false];
-  }
-
   _build() {
     super._build();
-    const box = document.createElement("div");
-    box.className = "isl-ed-ai";
-    box.innerHTML = `
-      <div class="isl-ed-ai-head"><ha-icon icon="mdi:creation"></ha-icon><span data-ed="ai-title"></span></div>
-      <div class="isl-ed-hint"><span data-ed="ai-about"></span>
-        <a href="${INTEGRATION_PATH}" target="_blank" rel="noreferrer" data-ed="ai-link"></a></div>
-      <div class="isl-ed-hint" data-ed="ai-hint"></div>`;
-    this._aiForm = this._createForm();
-    box.querySelector('[data-ed="ai-hint"]').before(this._aiForm);
-    this.querySelector(".isl-ed").append(box);
+    const hint = document.createElement("div");
+    hint.className = "isl-ed-hint";
+    hint.innerHTML = `<span></span>
+      <a href="${INTEGRATION_PATH}" target="_blank" rel="noreferrer"></a>`;
+    this.querySelector(".isl-ed").append(hint);
+    this._shopHint = hint;
   }
 
   _update() {
     super._update();
-    if (!this._aiForm) return;
-    const set = (name, text) => {
-      const el = this.querySelector(`[data-ed="${name}"]`);
-      el.textContent = text;
-      return el;
-    };
-    set("ai-title", this._t("ed_ai_section"));
-    set("ai-about", this._t("ed_ai_about"));
-    set("ai-link", this._t("ed_ai_open"));
-    const [text, problem] = this._aiHint();
-    const hint = set("ai-hint", text);
-    hint.hidden = !text;
-    hint.classList.toggle("isl-ed-warn", problem);
-    this._feed(this._aiForm, this._aiSchema());
+    if (!this._shopHint) return;
+    this._shopHint.firstElementChild.textContent = this._t("ed_shop_about");
+    this._shopHint.lastElementChild.textContent = this._t("ed_shop_open");
   }
 }
 

@@ -1,5 +1,67 @@
 # Changelog
 
+## Unreleased
+
+- **A simpler list card.** Tap an item to tick it off. The three dots open a
+  menu to edit or remove it; the cross is gone, and a tap no longer starts
+  editing. At the top are the list's name, the number of items with the shop,
+  and round buttons for undo and AI sort. Everything is large enough to hit
+  with a thumb.
+- **"In the basket".** Checked-off items stand last under that heading, the
+  latest first, with *Clear* beside it. After five of them comes *Show more*.
+  Change the number, or hide them, in the list's settings (the cogwheel); that
+  applies to every card with the list, and the card's own `hide_completed` is
+  no longer used. The wide "Clear completed" button is gone, with its
+  icon and colour options.
+- **Undo brings back what you remove**: items, usual items and recipes, as they
+  were and where they were. After removing a usual item or a recipe, a message
+  offers it as well.
+- **Quick add is now called "Usual items"**, and its tiles and the recipes are
+  edited with the same handle and three dots. The card's type and options are
+  unchanged. Titles, texts and icons you have set stay; an own heading above
+  the items (`list_heading`) is now the name at the top.
+- **Completed items are cleared automatically**, every night at 4. This is on
+  by default, also for the lists you already have; the first time is the night
+  after the update. Change the number of days between, or turn it off, in the
+  list's settings (the cogwheel).
+- **Name and amount are separate.** The list card shows the amount first,
+  then the name, with what stood in brackets as small print
+  below: `2 dl cream (cold)`. Both ends work: `2 bags nuts`, `bacon x 2`.
+  Items are stored with `name`, `amount`, `amount_max`, `unit` and `note`
+  beside `summary`, which stays exactly as you typed it.
+- **Large amounts show in the larger unit**: 10 dl as 1 l, 1500 g as 1.5 kg.
+- **Everything with the same name is one row with the total.** `5 dl milk` and
+  `1 l milk` show as 1.5 l, wherever they came from. A quick-add tile or an
+  item without an amount adds one: 1.5 l + 1×. Edit the row to change the
+  total; ticking, removing or moving it applies to all of it, and undo takes
+  off what was added last.
+- **A quick-add tile says what one is.** Name a tile `1 l milk`, and every tap
+  adds a litre; "milk" or "2× milk" typed on the list then counts in litres
+  too. Tiles without an amount add one, as before.
+- **The same look everywhere.** Tiles and ingredients show amount and name like
+  the list does, and a recipe's ingredients are edited as rows: add, change,
+  remove and drag them, or paste several lines at once.
+- **Quick-add tiles and recipes can be put in order**: press the pencil and drag
+  them by the handle, or use the arrow keys on it.
+- **Shops and AI sort are set up once, for all dashboards**, in the settings of
+  OpenRouter AI (the cogwheel): which shop a list is sorted for, the AI sort
+  button, and the shops with their sections, which you add, rename, delete and
+  drag into the order you walk through the shop. Cards that already have an AI
+  sort button keep it until you choose a shop for their list there.
+- AI sort asks about each name only once, also when it is on the list twice.
+- **Apps can sync safely with a list** from several devices, also after being
+  offline: see "Syncing with other devices" in the README.
+  They can also add, rename and remove shops, and choose the shop of a list.
+  The next version of the Family Sharing app uses this; the README also
+  explains how to make a Home Assistant user for it.
+- A list file that can't be read is no longer replaced by an empty list; a
+  damaged one is kept as `….json.damaged`.
+- An update from another device no longer empties a half-filled tile or recipe
+  form, and Escape while renaming no longer saves the change.
+- Recipes always add ingredients that have an amount. One without an amount is
+  not added if the list already has it, with or without an amount.
+- Sorting alphabetically and AI sort go by the name, without the amount.
+
 ## 3.8.1
 
 - Everything you can see is now translated to Danish as well: the names in the

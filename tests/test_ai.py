@@ -50,6 +50,16 @@ def add_ai(hass, **data):
     return entry
 
 
+async def open_ai(hass, entry, step):
+    """Open the settings of OpenRouter AI and choose `step` in the menu."""
+    menu = await hass.config_entries.options.async_init(entry.entry_id)
+    assert menu["type"] is FlowResultType.MENU
+    assert step in menu["menu_options"]
+    return await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": step}
+    )
+
+
 async def test_legacy_settings_become_an_entry(hass, hass_storage, make_list, ws) -> None:
     hass_storage[LEGACY_AI_STORAGE_KEY] = {
         "version": 1,
@@ -61,7 +71,7 @@ async def test_legacy_settings_become_an_entry(hass, hass_storage, make_list, ws
     before = (dict(entry.data), dict(entry.options), entry.minor_version)
 
     (ai,) = ai_entries(hass)
-    assert {**ai.options, "api_key": ai.data["api_key"]} == LEGACY
+    assert {**ai.options, "api_key": ai.data["api_key"]} == {**LEGACY, "lists": {}, "renamed": {}, "removed": {}, "shops_rev": ai.options["shops_rev"], "removed_from": ai.options["shops_rev"]}
     assert (dict(entry.data), dict(entry.options), entry.minor_version) == before
     # Kept until the entry has survived a restart.
     assert LEGACY_AI_STORAGE_KEY in hass_storage
@@ -106,19 +116,17 @@ async def test_add_flow(hass, make_list, openrouter) -> None:
         result["flow_id"], {"next_step_id": ENTRY_TYPE_AI}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"api_key": "sk-1", "model": "no/such", "groups": ["bad"]}
+        result["flow_id"], {"api_key": "sk-1", "model": "no/such"}
     )
-    assert result["errors"] == {
-        "model": "unknown_model",
-        "groups": "invalid_group_entry",
-    }
+    assert result["errors"] == {"model": "unknown_model"}
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"api_key": "sk-1", "model": DEFAULT_AI_MODEL, "groups": ["Shop|a, b"]},
+        {"api_key": "sk-1", "model": DEFAULT_AI_MODEL},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"entry_type": ENTRY_TYPE_AI, "api_key": "sk-1"}
     assert result["options"]["instruction"] == DEFAULT_AI_INSTRUCTION
+    assert result["options"]["shops_rev"] > 1e12  # not less than before a removal
 
     # From now on "Add" means a list: there can be only one OpenRouter AI.
     result = await hass.config_entries.flow.async_init(
@@ -140,7 +148,11 @@ async def test_options_are_separate(hass, make_list, openrouter) -> None:
     assert (form["type"], form["step_id"]) == (FlowResultType.FORM, "init")
     assert [str(k) for k in form["data_schema"].schema] == [
         "language",
+        "show_completed",
+        "completed_limit",
         "undo_limit",
+        "auto_clear",
+        "auto_clear_days",
         "auto_register_resource",
     ]
     await hass.config_entries.options.async_configure(
@@ -149,15 +161,16 @@ async def test_options_are_separate(hass, make_list, openrouter) -> None:
     )
     assert entry.options["undo_limit"] == 5
 
-    form = await hass.config_entries.options.async_init(ai.entry_id)
+    form = await open_ai(hass, ai, ENTRY_TYPE_AI)
     assert form["step_id"] == ENTRY_TYPE_AI
     assert LEGACY["api_key"] not in str(form["data_schema"].schema)
     # A blank key keeps the saved one; a blank instruction restores the default.
     await hass.config_entries.options.async_configure(
-        form["flow_id"], {"model": "a/b", "groups": ["Other|x"]}
+        form["flow_id"], {"model": DEFAULT_AI_MODEL}
     )
     assert ai.data["api_key"] == LEGACY["api_key"]
-    assert ai.options["groups"] == ["Other|x"]
+    assert ai.options["model"] == DEFAULT_AI_MODEL
+    assert ai.options["groups"] == LEGACY["groups"]
     assert ai.options["instruction"] == DEFAULT_AI_INSTRUCTION
 
 
@@ -212,5 +225,5 @@ async def test_openrouter_error_carries_its_detail(hass, make_list, ws, openrout
 async def test_options_point_out_a_model_that_is_gone(hass, make_list, openrouter) -> None:
     entry = add_ai(hass, model="no/longer-there")
     await make_list()
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await open_ai(hass, entry, ENTRY_TYPE_AI)
     assert result["errors"] == {"model": "unknown_model"}

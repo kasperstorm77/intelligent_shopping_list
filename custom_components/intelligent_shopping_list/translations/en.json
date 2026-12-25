@@ -10,9 +10,7 @@
       "invalid_auth": "OpenRouter rejected this API key.",
       "cannot_connect": "Could not reach OpenRouter to check the key. Try again.",
       "api_key_required": "An API key is required.",
-      "unknown_model": "OpenRouter has no model with this ID.",
-      "invalid_group_entry": "Every entry must look like \"Key|value, value, value\" with a key and at least one value.",
-      "duplicate_group_key": "Each key can only be used once."
+      "unknown_model": "OpenRouter has no model with this ID."
     },
     "step": {
       "user": {
@@ -38,18 +36,16 @@
       },
       "openrouter_ai": {
         "title": "OpenRouter AI",
-        "description": "Powers the \"AI sort\" button on the shopping-list cards. Set it up once; any list can use it.",
+        "description": "Powers the \"AI sort\" button on the shopping-list cards. Set it up once; any list can use it. The shops and their sections come afterwards, under Configure.",
         "data": {
           "api_key": "API key",
           "model": "Model",
-          "groups": "Keys and groups",
           "instruction": "Instruction"
         },
         "data_description": {
           "api_key": "Your OpenRouter API key (openrouter.ai → Keys).",
           "model": "Suggested models are loaded from OpenRouter. You can also type any OpenRouter model ID.",
-          "groups": "One entry per key, as Key|value, value, value. Example: Supermarket|Fruit & vegetables, Bread, Dairy. The key is chosen in the card's settings; items are grouped in the order of its values, and items that match no value go last.",
-          "instruction": "The instruction the model is called with. {key_token} is replaced by the key selected on the card and {values_token} by that key's values, comma-separated. Leave empty to restore the default."
+          "instruction": "The instruction the model is called with. {key_token} is replaced by the shop, and {values_token} by its sections, comma-separated. Leave empty to restore the default."
         }
       }
     }
@@ -60,8 +56,9 @@
       "cannot_connect": "Could not reach OpenRouter to check the key. Try again.",
       "api_key_required": "An API key is required.",
       "unknown_model": "OpenRouter has no model with this ID.",
-      "invalid_group_entry": "Every entry must look like \"Key|value, value, value\" with a key and at least one value.",
-      "duplicate_group_key": "Each key can only be used once."
+      "invalid_shop": "Give the shop a name, without the character |.",
+      "duplicate_shop": "There is already a shop with this name.",
+      "no_sections": "A shop needs at least one section."
     },
     "step": {
       "init": {
@@ -69,29 +66,92 @@
         "description": "List ID: {list_id}",
         "data": {
           "language": "Card language",
+          "show_completed": "Show items in the basket",
+          "completed_limit": "Items in the basket before \"Show more\"",
           "undo_limit": "Undo history",
+          "auto_clear": "Clear completed items automatically",
+          "auto_clear_days": "Days between clearings",
           "auto_register_resource": "Auto-register the Lovelace card resource"
         },
         "data_description": {
           "language": "Language of the cards' texts for this list. Automatic uses each viewer's Home Assistant language. A card can override it.",
+          "show_completed": "Checked-off items stand last on the list, the latest first. Applies to every card with this list, on all dashboards.",
+          "completed_limit": "The rest unfold with a tap. Not used while the items in the basket are hidden.",
           "undo_limit": "How many actions the undo button can revert (check-offs, renames, quick-adds, recipe adds). Kept in memory; a restart clears it.",
+          "auto_clear": "Removes everything that is checked off, at 4 in the morning. The first time is after the number of days below.",
+          "auto_clear_days": "1 clears every night, 7 once a week. Not used while automatic clearing is off.",
           "auto_register_resource": "Adds the bundled cards to the dashboard resources automatically. Turn off if you manage resources yourself."
         }
       },
+      "ai": {
+        "title": "Shop sections and AI sort",
+        "description": "One setup for all dashboards: every card that shows a list follows it.",
+        "menu_options": {
+          "pick_list": "Choose a list's shop and AI sort",
+          "pick_shop": "Edit a shop and its sections",
+          "new_shop": "Add a shop",
+          "openrouter_ai": "API key, model and instruction"
+        }
+      },
+      "pick_list": {
+        "title": "Which list?",
+        "data": {
+          "list": "List"
+        }
+      },
+      "list_setup": {
+        "title": "{list}",
+        "description": "Applies to every card with this list, on all dashboards.",
+        "data": {
+          "shop": "Shop",
+          "ai_sort": "Show the \"AI sort\" button"
+        },
+        "data_description": {
+          "shop": "The list is sorted by this shop's sections. Leave empty for a plain list.",
+          "ai_sort": "Puts the items in the order of the shop's sections. You can still drag them afterwards. The new order only shows on cards sorted Manual or As received."
+        }
+      },
+      "pick_shop": {
+        "title": "Which shop?",
+        "data": {
+          "shop": "Shop"
+        }
+      },
+      "shop": {
+        "title": "Shop",
+        "description": "Put the sections in the order you walk through the shop. Items stay in a section that is renamed. Those of a deleted section have none until they are sorted again.",
+        "data": {
+          "name": "Name",
+          "sections": "Sections",
+          "delete": "Delete this shop"
+        },
+        "data_description": {
+          "delete": "Lists that use the shop become plain lists. The items stay on them."
+        }
+      },
+      "new_shop": {
+        "title": "New shop",
+        "description": "Put the sections in the order you walk through the shop. Separate names with commas to add several at once.",
+        "data": {
+          "name": "Name",
+          "sections": "Sections"
+        },
+        "data_description": {
+          "name": "For example Supermarket."
+        }
+      },
       "openrouter_ai": {
-        "title": "OpenRouter AI",
-        "description": "Powers the \"AI sort\" button on the shopping-list cards, for every list. Saved API key: {key_status}",
+        "title": "Connection to OpenRouter",
+        "description": "Used by AI sort for every list. Saved API key: {key_status}",
         "data": {
           "api_key": "API key",
           "model": "Model",
-          "groups": "Keys and groups",
           "instruction": "Instruction"
         },
         "data_description": {
           "api_key": "Leave empty to keep the saved key.",
           "model": "Suggested models are loaded from OpenRouter. You can also type any OpenRouter model ID.",
-          "groups": "One entry per key, as Key|value, value, value. Example: Supermarket|Fruit & vegetables, Bread, Dairy. The key is chosen in the card's settings; items are grouped in the order of its values, and items that match no value go last.",
-          "instruction": "The instruction the model is called with. {key_token} is replaced by the key selected on the card and {values_token} by that key's values, comma-separated. Leave empty to restore the default."
+          "instruction": "The instruction the model is called with. {key_token} is replaced by the shop, and {values_token} by its sections, comma-separated. Leave empty to restore the default."
         }
       }
     }
@@ -102,6 +162,14 @@
         "auto": "Automatic (viewer's Home Assistant language)",
         "da": "Dansk",
         "en": "English"
+      }
+    },
+    "section": {
+      "fields": {
+        "name": {
+          "name": "Section",
+          "description": "Separate names with commas to add several at once."
+        }
       }
     }
   },

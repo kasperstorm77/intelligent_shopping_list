@@ -17,9 +17,10 @@ Three Lovelace cards are bundled in `lovelace/`:
     * intelligent-shopping-list-quick-add   — quick-add tiles + creator
     * intelligent-shopping-list-recipes     — recipes + creator
 
-Optional "AI sort" (see ai.py) groups a list's open items by a configured
-key's values. Its OpenRouter settings are a config entry of their own, next to
-the lists' entries: a list never holds AI settings, and works without them.
+Optional "AI sort" (see ai.py) puts a list's open items in the sections of a
+shop. The shops, which one each list is sorted for, and the OpenRouter settings
+are a config entry of their own, next to the lists' entries: a list never holds
+AI settings, and works without them.
 
 Per-list options (config entry): card language, undo history size, and
 whether the card resource is auto-registered. Live subscribers and the undo
@@ -35,6 +36,7 @@ import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -42,40 +44,66 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.lovelace.resources import ResourceStorageCollection
-from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
+from homeassistant.config_entries import (
+    SOURCE_IMPORT,
+    ConfigEntry,
+    ConfigEntryState,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
-from homeassistant.util import slugify
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.util import dt as dt_util, slugify
 
 from .ai import (
+    AiSettings,
     AiSortError,
     async_classify,
     async_get_ai_entry,
     async_get_ai_settings,
     is_ai_entry,
     legacy_ai_store,
+    next_rev,
+    section_names,
+    shop_name,
 )
 from .const import (
+    AUTO_CLEAR_HOUR,
     CARD_FILENAME,
     CARD_RESOURCE_URL,
     CARD_STATIC_URL_BASE,
     CARD_VERSION,
     CONF_AI_API_KEY,
+    CONF_AI_REMOVED_FROM,
+    CONF_AI_LISTS,
+    CONF_AI_SORT,
+    CONF_AUTO_CLEAR,
+    CONF_AUTO_CLEAR_DAYS,
     CONF_AUTO_REGISTER_RESOURCE,
+    CONF_COMPLETED_LIMIT,
     CONF_LANGUAGE,
     CONF_NAME,
+    CONF_SHOP,
+    CONF_SHOW_COMPLETED,
+    CONF_SHOW_SECTIONS,
     CONF_STORAGE_KEY,
     CONF_UNDO_LIMIT,
     CONFIG_ENTRY_MINOR_VERSION,
+    DEFAULT_AUTO_CLEAR,
+    DEFAULT_AUTO_CLEAR_DAYS,
+    DEFAULT_COMPLETED_LIMIT,
     DEFAULT_LANGUAGE,
+    DEFAULT_SHOW_COMPLETED,
     DEFAULT_UNDO_LIMIT,
     DOMAIN,
     LANGUAGES,
     MAX_UNDO_LIMIT,
     MIN_UNDO_LIMIT,
+    REMOVED_KEEP_DAYS,
+    REMOVED_KEEP_MAX,
     STORAGE_PATH_TEMPLATE,
 )
+from .amounts import set_summary, split_count, split_item, split_total
 from .store import IntelligentShoppingListStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -85,23 +113,19 @@ PLATFORMS: list = []  # No HA entities — fully separate from the todo platform
 # Set up from the UI only; no YAML configuration.
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-# Quick-add tiles enumerate repeats with a "Nx " / "N× " prefix on the
-# matching list item. The regex matches both ASCII `x` and the U+00D7
-# multiplication sign and is case-insensitive so the format remains stable
-# even after a user renames an item.
-_COUNT_PREFIX = re.compile(r"^\s*(\d+)\s*[×x]\s+(.+)$", re.IGNORECASE)
-
-
-def _split_count(summary: str) -> tuple[int, str]:
-    """Split `'2× Mælk'` → `(2, 'Mælk')`. Returns `(1, summary)` if no prefix."""
-    m = _COUNT_PREFIX.match(summary or "")
-    if m:
-        return int(m.group(1)), m.group(2).strip()
-    return 1, (summary or "").strip()
-
-
 def _format_count(count: int, base: str) -> str:
     return base if count <= 1 else f"{count}× {base}"
+
+
+def _new_item(summary: str, uid: str | None = None) -> dict[str, Any]:
+    return set_summary(
+        {"uid": uid or uuid.uuid4().hex, "status": "needs_action"}, summary
+    )
+
+
+def _name_key(name: str) -> str:
+    """How items are recognised as the same thing; the card does it alike."""
+    return " ".join(name.lower().split())
 
 
 def _undo_limit(value: Any) -> int:
@@ -123,29 +147,103 @@ class ListManager:
     quick_add: list[dict[str, Any]] = field(default_factory=list)
     recipes: list[dict[str, Any]] = field(default_factory=list)
     subscribers: list[Callable[[dict[str, Any]], None]] = field(default_factory=list)
+    cleared: str | None = None  # date completed items were last cleared
+    # {shop: {item name: {"section", "manual"?, "rev"}}}, see store.py
+    sections: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
+    # The shops, and which one this list is sorted for
+    settings: Callable[[], AiSettings] = lambda: AiSettings(group_entries=[])
+    # For devices that sync with the list, see store.py
+    rev: int = 0
+    removed: dict[str, dict[str, Any]] = field(default_factory=dict)
+    removed_from: int = 0
+    # {uid: (summary, status)} at the last change, to see what the next one did
+    _seen: dict[str, tuple[Any, Any]] = field(default_factory=dict)
+    # {(shop, item name): (section, rev)}, likewise
+    _seen_places: dict[tuple[str, str], tuple[Any, int]] = field(default_factory=dict)
     ai_busy: bool = False
     # Newest last. Entries:
-    #   {"kind": "restore", "uid", "fields": {summary/status: old value}, "info"}
+    #   {"kind": "restore", "old": {uid: {field: old value or None}}, "info"}
     #   {"kind": "remove",  "uids": [...added uids], "info"}
+    #   {"kind": "replace", "uids": [...new uids], "old": [(index, item)], "info"}
+    #   {"kind": "put_back", "to": items|quick_add|recipes, "old": [(index, it)], "info"}
+    # and each has an "id", to undo that one and not the newest.
     # `info` describes the action for the card, which words it in its own
     # language: {"action": complete|uncomplete|rename|edit|quick_add|
-    # quick_add_increment|recipe|add_many, "name", "new_name", "label", "count"}.
+    # quick_add_increment|recipe|add_many|remove|remove_quick_add|remove_recipe,
+    # "name", "new_name", "label", "count"}.
     undo_stack: list[dict[str, Any]] = field(default_factory=list)
     undo_limit: int = DEFAULT_UNDO_LIMIT
+    show_completed: bool = DEFAULT_SHOW_COMPLETED
+    completed_limit: int = DEFAULT_COMPLETED_LIMIT  # rows before "Show more"
     language: str = DEFAULT_LANGUAGE
 
     # ------------------------------------------------------------------
     # Snapshot / persistence / pub-sub
     # ------------------------------------------------------------------
 
+    def _sections_of(
+        self, item: dict[str, Any], shops: dict[str, list[str]]
+    ) -> dict[str, str]:
+        """The item's section per shop; one that was deleted doesn't count."""
+        name = _name_key(item["name"])
+        found = {
+            shop: (self.sections.get(shop, {}).get(name) or {}).get("section")
+            for shop in shops
+        }
+        return {shop: sec for shop, sec in found.items() if sec in shops[shop]}
+
+    def _sections_rev(self, item: dict[str, Any]) -> int | None:
+        """When the item last got another section; None if it never had one."""
+        name = _name_key(item["name"])
+        revs = [p[name]["rev"] for p in self.sections.values() if name in p]
+        return max(revs, default=None)
+
     def snapshot(self) -> dict[str, Any]:
+        settings = self.settings()
+        shops = settings.groups
         return {
+            "name": self.name,
             "language": self.language,
+            "show_completed": self.show_completed,
+            "completed_limit": self.completed_limit,
             "undo": self.undo_info(),
-            "items": [dict(i) for i in self.items],
-            "quick_add": [dict(i) for i in self.quick_add],
+            "rev": self.rev,
+            # Only for subscriptions that ask for them, see ws_subscribe.
+            "removed": self.removed,
+            "removed_from": self.removed_from,
+            "sections": shops,
+            "shops_renamed": settings.renamed,
+            # None: there are no shops here, as OpenRouter AI isn't set up (or
+            # not yet, while Home Assistant starts).
+            "shops_rev": settings.shops_rev if settings.configured else None,
+            "shops_removed": settings.removed,
+            "shops_removed_from": (
+                settings.removed_from if settings.configured else None
+            ),
+            "shop_setup": settings.list_setup(self.storage_key),
+            "items": [
+                {
+                    **i,
+                    **({"sections": found} if found else {}),
+                    **({"sections_rev": rev} if rev else {}),
+                }
+                for i in self.items
+                for found, rev in [(self._sections_of(i, shops), self._sections_rev(i))]
+            ],
+            # Tiles and ingredients are stored as text and split here, so the
+            # cards show them the same way as items on the list.
+            "quick_add": [
+                {**t, "item": split_item(t.get("name") or "")} for t in self.quick_add
+            ],
             "recipes": [
-                {**dict(r), "ingredients": list(r.get("ingredients") or [])}
+                {
+                    **r,
+                    "ingredients": list(r.get("ingredients") or []),
+                    "items": [
+                        {"summary": s, **split_item(s)}
+                        for s in r.get("ingredients") or []
+                    ],
+                }
                 for r in self.recipes
             ],
         }
@@ -158,12 +256,87 @@ class ListManager:
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("Subscriber callback failed")
 
+    # ------------------------------------------------------------------
+    # Revisions
+    #
+    # Every change passes `_persist`, so what it did to the items is found
+    # here by comparing, whichever action it was (undo and clearing too).
+    # ------------------------------------------------------------------
+
+    def next_rev(self) -> int:
+        self.rev = next_rev(self.rev)
+        return self.rev
+
+    def loaded(self) -> bool:
+        """Start from what was in the file; True if that must be saved.
+
+        The list gets a new rev, the items keep theirs. Without a `rev`, the
+        file is new or was last written by a version before 3.9.0.
+        """
+        known = bool(self.rev)
+        rev = self.next_rev()
+        for item in self.items:
+            item.setdefault("uid", uuid.uuid4().hex)
+        if not known:
+            self.removed = {}
+            self.removed_from = rev
+            for item in self.items:
+                item["rev"] = rev
+        self._seen = self._state()
+        no_rev = [p for _, p in self._places() if "rev" not in p]
+        for place in no_rev:
+            place["rev"] = rev
+        self._seen_places = self._places_state()
+        return not known or bool(no_rev)
+
+    def _state(self) -> dict[str, tuple[Any, Any]]:
+        return {i["uid"]: (i.get("summary"), i.get("status")) for i in self.items}
+
+    def _places(self) -> list[tuple[tuple[str, str], dict[str, Any]]]:
+        return [
+            ((shop, name), place)
+            for shop, places in self.sections.items()
+            for name, place in places.items()
+        ]
+
+    def _places_state(self) -> dict[tuple[str, str], tuple[Any, int]]:
+        return {key: (p["section"], p["rev"]) for key, p in self._places()}
+
+    def _stamp(self) -> None:
+        rev = self.next_rev()
+        for key, place in self._places():
+            section, since = self._seen_places.get(key, (None, 0))
+            place["rev"] = since if since and section == place["section"] else rev
+        self._seen_places = self._places_state()
+        now = self._state()
+        for item in self.items:
+            if self._seen.get(item["uid"]) != now[item["uid"]]:
+                item["rev"] = rev
+            self.removed.pop(item["uid"], None)
+        for uid, (_, status) in self._seen.items():
+            if uid not in now:
+                self.removed[uid] = {"rev": rev, "done": status == "completed"}
+        self._seen = now
+        # Oldest first, as removals are added at the end.
+        old = rev - REMOVED_KEEP_DAYS * 24 * 60 * 60 * 1000
+        for uid, entry in list(self.removed.items()):
+            if entry["rev"] > old and len(self.removed) <= REMOVED_KEEP_MAX:
+                break
+            self.removed_from = max(self.removed_from, entry["rev"])
+            del self.removed[uid]
+
     async def _persist(self) -> None:
+        self._stamp()
         await self.store.async_save(
             {
                 "items": self.items,
                 "quick_add": self.quick_add,
                 "recipes": self.recipes,
+                "cleared": self.cleared,
+                "sections": self.sections,
+                "rev": self.rev,
+                "removed": self.removed,
+                "removed_from": self.removed_from,
             }
         )
         self.notify()
@@ -172,15 +345,41 @@ class ListManager:
     # Undo
     #
     # Recorded: completion toggles and renames (`update_item`), quick-add
-    # (`add_or_increment`: removes a new item / restores the old count) and
-    # recipe adds (`add_many`: removes exactly the items it added). Undo is
-    # strictly last-in-first-out and only ever reverts what the recorded
-    # action itself changed.
+    # (`add_or_increment`: removes a new item / restores the old count),
+    # recipe adds (`add_many`: removes exactly the items it added), and removed
+    # items, tiles and recipes (`_take_out`: puts them back). Undo is
+    # last-in-first-out, unless a card offers to undo what it just removed, and
+    # only ever reverts what the recorded action itself changed.
     # ------------------------------------------------------------------
 
-    def _push_undo(self, entry: dict[str, Any]) -> None:
+    def _push_undo(self, entry: dict[str, Any]) -> str:
+        entry["id"] = uuid.uuid4().hex
         self.undo_stack.append(entry)
         del self.undo_stack[: -self.undo_limit]
+        return entry["id"]
+
+    async def _take_out(
+        self, kind: str, uids: list[str], action: str, label: str | None = None
+    ) -> str | None:
+        """Remove from `items`, `quick_add` or `recipes`, as one undo step.
+
+        Returns the step's id; None if there was nothing to remove.
+        """
+        current: list[dict[str, Any]] = getattr(self, kind)
+        old = [(n, i) for n, i in enumerate(current) if i.get("uid") in uids]
+        if not old:
+            return None
+        setattr(self, kind, [i for i in current if i.get("uid") not in uids])
+        first = old[0][1]
+        name = (label or "").strip() or first.get("summary") or first.get("name")
+        step = self._push_undo({
+            "kind": "put_back",
+            "to": kind,
+            "old": old,
+            "info": {"action": action, "name": name},
+        })
+        await self._persist()
+        return step
 
     def undo_info(self) -> dict[str, Any]:
         top = self.undo_stack[-1] if self.undo_stack else None
@@ -190,22 +389,47 @@ class ListManager:
             "next": dict(top["info"]) if top else None,
         }
 
-    async def undo(self) -> dict[str, Any] | None:
-        """Revert the newest recorded action; None if there is none."""
-        if not self.undo_stack:
+    async def undo(self, step: str | None = None) -> dict[str, Any] | None:
+        """Revert the newest recorded action, or `step`; None if there is none."""
+        entry = next(
+            (e for e in reversed(self.undo_stack) if step in (None, e["id"])), None
+        )
+        if entry is None:
             return None
-        entry = self.undo_stack.pop()
+        self.undo_stack.remove(entry)
         applied = 0
         if entry["kind"] == "restore":
-            item = next((i for i in self.items if i.get("uid") == entry["uid"]), None)
-            if item is not None:
-                item.update(entry["fields"])
-                applied = 1
+            for item in self.items:
+                if fields := entry["old"].get(item.get("uid")):
+                    for key, value in fields.items():
+                        if value is None:
+                            item.pop(key, None)
+                        else:
+                            item[key] = value
+                    set_summary(item, item.get("summary") or "")
+                    applied += 1
         elif entry["kind"] == "remove":
             uids = set(entry["uids"])
             before = len(self.items)
             self.items = [i for i in self.items if i.get("uid") not in uids]
             applied = before - len(self.items)
+        elif entry["kind"] == "replace":
+            uids = set(entry["uids"])
+            left = [i for i in self.items if i.get("uid") not in uids]
+            # Gone since: leave the list as it is.
+            if len(left) < len(self.items):
+                for index, item in entry["old"]:
+                    left.insert(index, item)
+                self.items = left
+                applied = len(entry["old"])
+        elif entry["kind"] == "put_back":
+            left = list(getattr(self, entry["to"]))
+            there = {i.get("uid") for i in left}
+            for index, item in entry["old"]:
+                if item["uid"] not in there:
+                    left.insert(index, item)
+                    applied += 1
+            setattr(self, entry["to"], left)
         # Persist/notify even if nothing applied: the history count changed.
         await self._persist()
         return {"undone": dict(entry["info"]), "applied": applied}
@@ -214,12 +438,11 @@ class ListManager:
     # Items (the list itself)
     # ------------------------------------------------------------------
 
-    async def add_item(self, summary: str) -> dict[str, Any]:
-        item = {
-            "uid": uuid.uuid4().hex,
-            "summary": summary,
-            "status": "needs_action",
-        }
+    def item(self, uid: str) -> dict[str, Any] | None:
+        return next((i for i in self.items if i.get("uid") == uid), None)
+
+    async def add_item(self, summary: str, uid: str | None = None) -> dict[str, Any]:
+        item = _new_item(summary, uid)
         self.items.append(item)
         await self._persist()
         return item
@@ -232,21 +455,20 @@ class ListManager:
         Match is by the base name (count prefix stripped) and case-insensitive,
         so a manually-typed ``mælk`` and a quick-add ``Mælk`` collapse together.
         """
-        _, base_in = _split_count(summary)
+        _, base_in = split_count(summary)
         if not base_in:
             raise ValueError("empty summary")
         base_lc = base_in.lower()
         for it in self.items:
             if it.get("status") == "completed":
                 continue
-            cur_count, cur_base = _split_count(it.get("summary") or "")
+            cur_count, cur_base = split_count(it.get("summary") or "")
             if cur_base.lower() == base_lc:
                 prev = it.get("summary") or ""
-                it["summary"] = _format_count(cur_count + 1, cur_base)
+                set_summary(it, _format_count(cur_count + 1, cur_base))
                 self._push_undo({
                     "kind": "restore",
-                    "uid": it["uid"],
-                    "fields": {"summary": prev},
+                    "old": {it["uid"]: {"summary": prev}},
                     "info": {
                         "action": "quick_add_increment",
                         "name": cur_base,
@@ -255,11 +477,7 @@ class ListManager:
                 })
                 await self._persist()
                 return it
-        item = {
-            "uid": uuid.uuid4().hex,
-            "summary": _format_count(1, base_in),
-            "status": "needs_action",
-        }
+        item = _new_item(_format_count(1, base_in))
         self.items.append(item)
         self._push_undo({
             "kind": "remove",
@@ -278,30 +496,30 @@ class ListManager:
     ) -> list[dict[str, Any]]:
         existing = (
             {
-                (i.get("summary") or "").strip().lower()
+                i["name"].lower()
                 for i in self.items
                 if i.get("status") != "completed"
             }
             if skip_duplicates
             else set()
         )
+        label = (label or "").strip()
         added: list[dict[str, Any]] = []
         for summary in summaries:
             s = (summary or "").strip()
             if not s:
                 continue
-            if skip_duplicates and s.lower() in existing:
+            # An amount is always added to what is there; "salt" without one
+            # is only needed once.
+            fields = split_item(s)
+            name = fields["name"].lower()
+            if skip_duplicates and name in existing and "amount" not in fields:
                 continue
-            item = {
-                "uid": uuid.uuid4().hex,
-                "summary": s,
-                "status": "needs_action",
-            }
+            item = _new_item(s)
             self.items.append(item)
-            existing.add(s.lower())
+            existing.add(name)
             added.append(item)
         if added:
-            label = (label or "").strip()
             self._push_undo({
                 "kind": "remove",
                 "uids": [i["uid"] for i in added],
@@ -327,9 +545,10 @@ class ListManager:
                 fields: dict[str, Any] = {}
                 if summary is not None and summary != it.get("summary"):
                     fields["summary"] = it.get("summary")
-                    it["summary"] = summary
+                    set_summary(it, summary)
                 if status is not None and status != it.get("status"):
                     fields["status"] = it.get("status")
+                    fields["batch"] = it.pop("batch", None)
                     it["status"] = status
                 # Only real changes are recorded, so a repeated commit of the
                 # same rename (Enter + blur) is one undo step, not two.
@@ -346,61 +565,200 @@ class ListManager:
                     if "summary" in fields:
                         info["new_name"] = summary
                     self._push_undo(
-                        {"kind": "restore", "uid": uid, "fields": fields, "info": info}
+                        {"kind": "restore", "old": {uid: fields}, "info": info}
                     )
                 await self._persist()
                 return True
         return False
 
-    async def move_item(self, uid: str, before_uid: str | None = None) -> bool:
-        """Move item `uid` so it sits directly before `before_uid`.
+    async def set_status(
+        self, uids: list[str], status: str, *, label: str | None = None
+    ) -> int:
+        """Check items off, or back on, as one undo step.
 
-        `before_uid=None` moves it to the end. Positioning relative to a
+        For a card row that stands for several items; `label` is its text.
+        Checked off together, they stay one row (`batch`), so one more tap
+        brings back exactly what was there.
+        """
+        wanted = set(uids)
+        changed = [
+            i for i in self.items if i.get("uid") in wanted and i.get("status") != status
+        ]
+        if changed:
+            self._push_undo({
+                "kind": "restore",
+                "old": {
+                    i["uid"]: {"status": i.get("status"), "batch": i.get("batch")}
+                    for i in changed
+                },
+                "info": {
+                    "action": "complete" if status == "completed" else "uncomplete",
+                    "name": (label or "").strip() or changed[0].get("summary") or "",
+                },
+            })
+            batch = uuid.uuid4().hex
+            for item in changed:
+                item["status"] = status
+                item.pop("batch", None)
+                if status == "completed" and len(changed) > 1:
+                    item["batch"] = batch
+            await self._persist()
+        return len(changed)
+
+    async def replace_items(
+        self, uids: list[str], text: str, *, label: str | None = None
+    ) -> int:
+        """Give a card row that stands for several items a new text.
+
+        "2.4 l + 1× milk" takes an item per amount. The first item stays in
+        place with its uid; the ones not needed any more go. One undo step.
+        """
+        wanted = set(uids)
+        old = [(n, i) for n, i in enumerate(self.items) if i.get("uid") in wanted]
+        if not old:
+            return 0
+        first = old[0][1]
+        new = [
+            set_summary({"uid": uuid.uuid4().hex, "status": first["status"]}, part)
+            for part in split_total(text)
+        ]
+        new[0]["uid"] = first["uid"]
+        self.items = [
+            item
+            for i in self.items
+            for item in (
+                new if i is first else [] if i.get("uid") in wanted else [i]
+            )
+        ]
+        self._push_undo({
+            "kind": "replace",
+            "uids": [i["uid"] for i in new],
+            "old": old,
+            "info": {
+                "action": "rename",
+                "name": (label or "").strip() or first["summary"],
+                "new_name": text,
+            },
+        })
+        await self._persist()
+        return len(new)
+
+    async def move_items(
+        self,
+        uids: list[str],
+        before_uid: str | None = None,
+        *,
+        shop: str | None = None,
+        section: str | None = None,
+    ) -> bool:
+        """Move the items `uids` so they sit directly before `before_uid`.
+
+        `before_uid=None` moves them to the end. Positioning relative to a
         neighbour (rather than an absolute index) stays correct when the
         card hides completed items or another client edits concurrently.
+        One of their own uids leaves them where they are.
+
+        With `shop`, they also belong in that shop's `section` from now on
+        (None: in none), and so does everything else with their name.
         """
-        if uid == before_uid:
-            return any(i.get("uid") == uid for i in self.items)
-        moving = next((i for i in self.items if i.get("uid") == uid), None)
-        if moving is None:
+        changed = False
+        if shop is not None:
+            places = self.sections.setdefault(shop, {})
+            place = {"section": section, "manual": True}
+            for item in self.items:
+                if item.get("uid") in uids:
+                    name = _name_key(item["name"])
+                    changed = changed or places.get(name) != place
+                    places[name] = place
+        return await self._move("items", uids, before_uid, changed=changed)
+
+    async def move_quick_add(self, uid: str, before_uid: str | None = None) -> bool:
+        return await self._move("quick_add", [uid], before_uid)
+
+    async def move_recipe(self, uid: str, before_uid: str | None = None) -> bool:
+        return await self._move("recipes", [uid], before_uid)
+
+    async def _move(
+        self,
+        kind: str,
+        uids: list[str],
+        before_uid: str | None,
+        *,
+        changed: bool = False,
+    ) -> bool:
+        current: list[dict[str, Any]] = getattr(self, kind)
+        moving = [i for i in current if i.get("uid") in uids]
+        if not moving:
             return False
-        rest = [i for i in self.items if i.get("uid") != uid]
-        idx = next(
-            (n for n, i in enumerate(rest) if i.get("uid") == before_uid),
-            len(rest),
-        )
-        rest.insert(idx, moving)
-        if [i.get("uid") for i in rest] != [i.get("uid") for i in self.items]:
-            self.items = rest
+        if before_uid not in uids:
+            rest = [i for i in current if i.get("uid") not in uids]
+            idx = next(
+                (n for n, i in enumerate(rest) if i.get("uid") == before_uid),
+                len(rest),
+            )
+            rest[idx:idx] = moving
+            if [i.get("uid") for i in rest] != [i.get("uid") for i in current]:
+                setattr(self, kind, rest)
+                changed = True
+        if changed:
             await self._persist()
         return True
 
     async def ai_sort(self, hass: HomeAssistant, key: str) -> dict[str, int]:
         """Group the open items by `key`'s values using the OpenRouter model.
 
-        Only the order changes. The model classifies; the reorder itself is
-        deterministic and verified before saving (see `_apply_group_order`).
+        Only the order changes, and the sections are remembered. What was put
+        in a section by hand stays there; the model classifies the rest. The
+        reorder itself is deterministic and verified before saving (see
+        `_apply_group_order`).
         """
         if self.ai_busy:
             raise AiSortError("busy", "An AI sort is already running for this list")
         self.ai_busy = True
         try:
             settings = async_get_ai_settings(hass)
-            active = [i for i in self.items if i.get("status") != "completed"]
-            uids = [i.get("uid") for i in active]
-            # The count prefix ("2× Mælk") is noise for classification.
-            names = [_split_count(i.get("summary") or "")[1] for i in active]
-            by_index = await async_classify(hass, settings, key, names)
-            ranks = {uids[idx]: grp for idx, grp in by_index.items()}
-            n_groups = len(settings.groups.get(key) or [])
+            groups = settings.groups.get(key) or []
+
+            def by_hand(name: str) -> bool:
+                place = self.sections.get(key, {}).get(name) or {}
+                return bool(place.get("manual")) and (
+                    place["section"] is None or place["section"] in groups
+                )
+
+            # The amount ("2× Mælk") is noise for classification, and a name
+            # is only asked about once.
+            names: dict[str, str] = {}
+            for i in self.items:
+                if i.get("status") != "completed":
+                    names.setdefault(_name_key(i["name"]), i["name"])
+            asked = [n for n in names if not by_hand(n)]
+            by_index = await async_classify(
+                hass, settings, key, [names[n] for n in asked]
+            )
             # The list may have changed during the call; apply to what's
             # there now (new items simply count as unmatched).
-            return await self._apply_group_order(ranks, n_groups)
+            places = self.sections.setdefault(key, {})
+            before = dict(places)
+            for idx, group in by_index.items():
+                if by_hand(asked[idx]):
+                    continue
+                if group is None:
+                    places.pop(asked[idx], None)
+                else:
+                    places[asked[idx]] = {"section": groups[group]}
+            ranks = {
+                i["uid"]: groups.index(section)
+                for i in self.items
+                if (section := self._sections_of(i, {key: groups}).get(key))
+            }
+            return await self._apply_group_order(
+                ranks, len(groups), save=places != before
+            )
         finally:
             self.ai_busy = False
 
     async def _apply_group_order(
-        self, ranks: dict[str, int | None], n_groups: int
+        self, ranks: dict[str, int | None], n_groups: int, *, save: bool = False
     ) -> dict[str, int]:
         """Stable-sort open items by group rank; unmatched (None/missing) last.
 
@@ -428,6 +786,8 @@ class ListManager:
         matched = sum(1 for i in active if ranks.get(i.get("uid")) is not None)
         if [i.get("uid") for i in after] != [i.get("uid") for i in before]:
             self.items = after
+            save = True
+        if save:
             await self._persist()
         return {
             "sorted": len(active),
@@ -435,21 +795,36 @@ class ListManager:
             "unmatched": len(active) - matched,
         }
 
-    async def remove_item(self, uid: str) -> bool:
-        before = len(self.items)
-        self.items = [i for i in self.items if i.get("uid") != uid]
-        if len(self.items) != before:
-            await self._persist()
-            return True
-        return False
+    async def remove_items(
+        self, uids: list[str], *, label: str | None = None
+    ) -> str | None:
+        return await self._take_out("items", uids, "remove", label)
 
     async def clear_completed(self) -> int:
         before = len(self.items)
         self.items = [i for i in self.items if i.get("status") != "completed"]
         removed = before - len(self.items)
-        if removed:
+        today = dt_util.now().date().isoformat()
+        if removed or self.cleared != today:
+            self.cleared = today
             await self._persist()
         return removed
+
+    async def auto_clear(self, days: int) -> int:
+        """Clear completed items if the last time is `days` days ago.
+
+        The first call only starts the count, so an update never empties a
+        list at once.
+        """
+        today = dt_util.now().date()
+        last = dt_util.parse_date(self.cleared or "")
+        if last is None:
+            self.cleared = today.isoformat()
+            await self._persist()
+            return 0
+        if (today - last).days < days:
+            return 0
+        return await self.clear_completed()
 
     # ------------------------------------------------------------------
     # Quick-add tiles
@@ -485,13 +860,8 @@ class ListManager:
                 return True
         return False
 
-    async def remove_quick_add(self, uid: str) -> bool:
-        before = len(self.quick_add)
-        self.quick_add = [t for t in self.quick_add if t.get("uid") != uid]
-        if len(self.quick_add) != before:
-            await self._persist()
-            return True
-        return False
+    async def remove_quick_add(self, uid: str) -> str | None:
+        return await self._take_out("quick_add", [uid], "remove_quick_add")
 
     # ------------------------------------------------------------------
     # Recipes
@@ -542,13 +912,8 @@ class ListManager:
                 return True
         return False
 
-    async def remove_recipe(self, uid: str) -> bool:
-        before = len(self.recipes)
-        self.recipes = [r for r in self.recipes if r.get("uid") != uid]
-        if len(self.recipes) != before:
-            await self._persist()
-            return True
-        return False
+    async def remove_recipe(self, uid: str) -> str | None:
+        return await self._take_out("recipes", [uid], "remove_recipe")
 
 
 @dataclass
@@ -623,14 +988,70 @@ async def async_migrate_entry(
     return True
 
 
+@callback
+def _notify_lists(hass: HomeAssistant) -> None:
+    for manager in _domain_data(hass)["managers"].values():
+        manager.next_rev()
+        manager.notify()
+
+
+async def async_save_shops(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    settings: AiSettings,
+    old: str | None = None,
+    new: str = "",
+    renamed: dict[str, str] | None = None,
+) -> None:
+    """Save the shops, and let the items come along on every list.
+
+    `old` and `new` are the shop's name before and after, and `renamed` is
+    {old section: new section}.
+    """
+    before = AiSettings.from_mapping(entry.options)
+    if settings.group_entries != before.group_entries:
+        settings = settings.changed_from(before)
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, **settings.options()}
+    )
+    renamed = renamed or {}
+    for manager in list(_domain_data(hass)["managers"].values()):
+        before = manager.sections.get(old)
+        if not before:
+            continue
+        after = {
+            name: {**place, "section": renamed.get(place["section"], place["section"])}
+            for name, place in before.items()
+        }
+        if new != old or after != before:
+            del manager.sections[old]
+            manager.sections[new] = after
+            await manager._persist()
+
+
+async def _async_ai_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    _notify_lists(hass)
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: IntelligentShoppingListConfigEntry
 ) -> bool:
     if is_ai_entry(entry):
-        return True  # settings only; read live by async_get_ai_settings()
+        # Settings only; read live by async_get_ai_settings(). The lists show
+        # the sections, so tell them when those come or change.
+        entry.async_on_unload(
+            entry.async_on_state_change(lambda: _notify_lists(hass))
+        )
+        if CONF_AI_REMOVED_FROM not in entry.options:  # from before 3.9.0
+            settings = AiSettings.from_mapping(entry.options).begun()
+            hass.config_entries.async_update_entry(
+                entry, options={**entry.options, **settings.options()}
+            )
+        entry.async_on_unload(entry.add_update_listener(_async_ai_updated))
+        return True
 
     storage_key = entry.data[CONF_STORAGE_KEY]
-    name = entry.data[CONF_NAME]
+    name = entry.title  # follows a rename in Home Assistant
 
     path = Path(hass.config.path(STORAGE_PATH_TEMPLATE.format(key=storage_key)))
     store = IntelligentShoppingListStore(hass, path)
@@ -658,15 +1079,30 @@ async def async_setup_entry(
         name=name,
         storage_key=storage_key,
         store=store,
-        items=list(data.get("items", [])),
+        items=[
+            set_summary(i, i.get("summary") or "") for i in data.get("items", [])
+        ],
         quick_add=list(data.get("quick_add", [])),
         recipes=list(data.get("recipes", [])),
+        cleared=data.get("cleared"),
+        rev=int(data.get("rev") or 0),
+        removed=dict(data.get("removed") or {}),
+        removed_from=int(data.get("removed_from") or 0),
+        sections=dict(data.get("sections") or {}),
+        settings=lambda: async_get_ai_settings(hass),
         subscribers=shared["subscribers"],
         undo_stack=shared["undo"],
         undo_limit=_undo_limit(entry.options.get(CONF_UNDO_LIMIT, DEFAULT_UNDO_LIMIT)),
+        show_completed=entry.options.get(CONF_SHOW_COMPLETED, DEFAULT_SHOW_COMPLETED),
+        completed_limit=entry.options.get(
+            CONF_COMPLETED_LIMIT, DEFAULT_COMPLETED_LIMIT
+        ),
         language=language if language in LANGUAGES else DEFAULT_LANGUAGE,
     )
     del manager.undo_stack[: -manager.undo_limit]  # a smaller limit applies now
+
+    if manager.loaded():
+        await manager._persist()
 
     entry.runtime_data = IntelligentShoppingListData(manager=manager)
     domain_data["managers"][storage_key] = manager
@@ -678,6 +1114,21 @@ async def async_setup_entry(
 
     if entry.options.get(CONF_AUTO_REGISTER_RESOURCE, True):
         await _async_register_card_resource(hass)
+
+    if entry.options.get(CONF_AUTO_CLEAR, DEFAULT_AUTO_CLEAR):
+        days = int(entry.options.get(CONF_AUTO_CLEAR_DAYS, DEFAULT_AUTO_CLEAR_DAYS))
+        if manager.cleared is None:
+            await manager.auto_clear(days)
+
+        async def _auto_clear(_now: datetime) -> None:
+            if removed := await manager.auto_clear(days):
+                _LOGGER.info("Cleared %d completed items from '%s'", removed, name)
+
+        entry.async_on_unload(
+            async_track_time_change(
+                hass, _auto_clear, hour=AUTO_CLEAR_HOUR, minute=0, second=0
+            )
+        )
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
@@ -695,6 +1146,8 @@ async def async_unload_entry(
     storage_key = entry.data.get(CONF_STORAGE_KEY)
     if storage_key:
         hass.data.get(DOMAIN, {}).get("managers", {}).pop(storage_key, None)
+    else:
+        _notify_lists(hass)  # the sections are gone
     return True
 
 
@@ -709,6 +1162,10 @@ async def async_remove_entry(
     key = entry.data.get(CONF_STORAGE_KEY) or slugify(entry.data.get(CONF_NAME, ""))
     path = Path(hass.config.path(STORAGE_PATH_TEMPLATE.format(key=key)))
     _domain_data(hass)["shared"].pop(key, None)
+    if (ai := async_get_ai_entry(hass)) and key in ai.options.get(CONF_AI_LISTS, {}):
+        # Or a new list with this name would start with the old one's shop.
+        settings = AiSettings.from_mapping(ai.options).with_list(key, None)
+        await async_save_shops(hass, ai, settings)
 
     def _unlink(p: Path) -> None:
         p.unlink(missing_ok=True)
@@ -739,15 +1196,25 @@ def _async_register_ws(hass: HomeAssistant) -> None:
         ws_add_or_increment,
         ws_add_many,
         ws_update,
+        ws_update_many,
+        ws_replace,
+        ws_split,
         ws_remove,
         ws_move,
         ws_clear_completed,
         ws_quick_add_create,
         ws_quick_add_update,
         ws_quick_add_remove,
+        ws_quick_add_move,
         ws_recipe_create,
         ws_recipe_update,
         ws_recipe_remove,
+        ws_recipe_move,
+        ws_sections_update,
+        ws_shop_add,
+        ws_shop_rename,
+        ws_shop_remove,
+        ws_shop_setup_update,
         ws_ai_config,
         ws_ai_sort,
         ws_undo,
@@ -798,6 +1265,8 @@ def ws_lists(
     {
         vol.Required("type"): f"{DOMAIN}/subscribe",
         vol.Required("list_id"): str,
+        # For devices that sync: also send what was removed after this rev.
+        vol.Optional("since"): int,
     }
 )
 @callback
@@ -816,6 +1285,13 @@ def ws_subscribe(
 
     @callback
     def _push(snap: dict[str, Any]) -> None:
+        snap = dict(snap)
+        removed, complete_from = snap.pop("removed"), snap.pop("removed_from")
+        if (since := msg.get("since")) is not None:
+            snap["removed_from"] = complete_from
+            snap["removed"] = {
+                uid: entry for uid, entry in removed.items() if entry["rev"] > since
+            }
         connection.send_message(websocket_api.event_message(msg["id"], snap))
 
     manager.subscribers.append(_push)
@@ -834,11 +1310,29 @@ def ws_subscribe(
 # --- items ---
 
 
+def _changed_since(
+    connection: websocket_api.ActiveConnection, msg: dict, manager: ListManager
+) -> bool:
+    """Refuse a change that was meant for an older version of the item."""
+    item = manager.item(msg["uid"])
+    if item is None or msg.get("if_rev") in (None, item["rev"]):
+        return False
+    connection.send_error(msg["id"], "changed", "The item was changed since")
+    return True
+
+
+def _rev_of(manager: ListManager, uid: str) -> int | None:
+    """The rev of an item, or of its removal."""
+    return (manager.item(uid) or manager.removed.get(uid) or {}).get("rev")
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/add",
         vol.Required("list_id"): str,
         vol.Required("summary"): str,
+        # Made by the client, so that it can repeat an unanswered `add`.
+        vol.Optional("uid"): vol.All(str, vol.Length(min=1, max=64)),
     }
 )
 @websocket_api.async_response
@@ -850,7 +1344,11 @@ async def ws_add(hass, connection, msg):
     if not summary:
         connection.send_error(msg["id"], "invalid_summary", "Summary required")
         return
-    item = await manager.add_item(summary)
+    uid = msg.get("uid")
+    if uid in manager.removed:
+        connection.send_error(msg["id"], "removed", "It was removed since")
+        return
+    item = (manager.item(uid) if uid else None) or await manager.add_item(summary, uid)
     connection.send_result(msg["id"], item)
 
 
@@ -904,6 +1402,7 @@ async def ws_add_many(hass, connection, msg):
         vol.Required("uid"): str,
         vol.Optional("summary"): str,
         vol.Optional("status"): vol.In(["needs_action", "completed"]),
+        vol.Optional("if_rev"): int,
     }
 )
 @websocket_api.async_response
@@ -911,20 +1410,88 @@ async def ws_update(hass, connection, msg):
     manager = _ensure_manager(connection, msg, hass)
     if not manager:
         return
+    if _changed_since(connection, msg, manager):
+        return
     ok = await manager.update_item(
         msg["uid"], summary=msg.get("summary"), status=msg.get("status")
     )
     if not ok:
         connection.send_error(msg["id"], "not_found", "Item not found")
         return
-    connection.send_result(msg["id"])
+    connection.send_result(msg["id"], {"rev": _rev_of(manager, msg["uid"])})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/update_many",
+        vol.Required("list_id"): str,
+        vol.Required("uids"): [str],
+        vol.Required("status"): vol.In(["needs_action", "completed"]),
+        # Shown in the undo label, e.g. "2.4 l milk".
+        vol.Optional("label"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_update_many(hass, connection, msg):
+    manager = _ensure_manager(connection, msg, hass)
+    if not manager:
+        return
+    count = await manager.set_status(
+        msg["uids"], msg["status"], label=msg.get("label")
+    )
+    connection.send_result(msg["id"], {"count": count})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/replace",
+        vol.Required("list_id"): str,
+        vol.Required("uids"): [str],
+        vol.Required("summary"): str,
+        # The row's old text, shown in the undo label.
+        vol.Optional("label"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_replace(hass, connection, msg):
+    manager = _ensure_manager(connection, msg, hass)
+    if not manager:
+        return
+    summary = msg["summary"].strip()
+    if not summary:
+        connection.send_error(msg["id"], "invalid_summary", "Summary required")
+        return
+    count = await manager.replace_items(msg["uids"], summary, label=msg.get("label"))
+    if not count:
+        connection.send_error(msg["id"], "not_found", "Item not found")
+        return
+    connection.send_result(msg["id"], {"count": count})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/split",
+        vol.Required("list_id"): str,
+        vol.Required("text"): str,
+    }
+)
+@callback
+def ws_split(hass, connection, msg):
+    """Read a line the way a list item is read, without saving anything."""
+    connection.send_result(
+        msg["id"],
+        {"items": [{"summary": s, **split_item(s)} for s in split_total(msg["text"])]},
+    )
 
 
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/remove",
         vol.Required("list_id"): str,
-        vol.Required("uid"): str,
+        # Several, for a card row that stands for several items.
+        vol.Required("uid"): vol.Any(str, [str]),
+        vol.Optional("label"): str,
+        vol.Optional("if_rev"): int,  # for one item only
     }
 )
 @websocket_api.async_response
@@ -932,19 +1499,29 @@ async def ws_remove(hass, connection, msg):
     manager = _ensure_manager(connection, msg, hass)
     if not manager:
         return
-    ok = await manager.remove_item(msg["uid"])
-    if not ok:
+    if _changed_since(connection, msg, manager):
+        return
+    uids = msg["uid"] if isinstance(msg["uid"], list) else [msg["uid"]]
+    step = await manager.remove_items(uids, label=msg.get("label"))
+    if not step:
         connection.send_error(msg["id"], "not_found", "Item not found")
         return
-    connection.send_result(msg["id"])
+    revs = [_rev_of(manager, uid) for uid in uids]
+    connection.send_result(
+        msg["id"], {"rev": max(r for r in revs if r), "undo_id": step}
+    )
 
 
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/move",
         vol.Required("list_id"): str,
-        vol.Required("uid"): str,
+        # Several, for a card row that stands for several items.
+        vol.Required("uid"): vol.Any(str, [str]),
         vol.Optional("before_uid"): vol.Any(str, None),
+        # Also put it in this shop's section (null: in none).
+        vol.Optional("key"): str,
+        vol.Optional("section"): vol.Any(str, None),
     }
 )
 @websocket_api.async_response
@@ -952,7 +1529,19 @@ async def ws_move(hass, connection, msg):
     manager = _ensure_manager(connection, msg, hass)
     if not manager:
         return
-    ok = await manager.move_item(msg["uid"], msg.get("before_uid"))
+    shop, section = msg.get("key"), msg.get("section")
+    if shop is not None:
+        names = manager.settings().groups.get(shop)
+        if names is None:
+            connection.send_error(msg["id"], "unknown_key", "No such shop")
+            return
+        if section is not None and section not in names:
+            connection.send_error(msg["id"], "invalid_section", "No such section")
+            return
+    uids = [msg["uid"]] if isinstance(msg["uid"], str) else msg["uid"]
+    ok = await manager.move_items(
+        uids, msg.get("before_uid"), shop=shop, section=section
+    )
     if not ok:
         connection.send_error(msg["id"], "not_found", "Item not found")
         return
@@ -978,6 +1567,7 @@ async def ws_clear_completed(hass, connection, msg):
     {
         vol.Required("type"): f"{DOMAIN}/undo",
         vol.Required("list_id"): str,
+        vol.Optional("undo_id"): str,
     }
 )
 @websocket_api.async_response
@@ -985,7 +1575,7 @@ async def ws_undo(hass, connection, msg):
     manager = _ensure_manager(connection, msg, hass)
     if not manager:
         return
-    result = await manager.undo()
+    result = await manager.undo(msg.get("undo_id"))
     if result is None:
         connection.send_error(msg["id"], "nothing_to_undo", "There is nothing to undo")
         return
@@ -1054,7 +1644,27 @@ async def ws_quick_add_remove(hass, connection, msg):
     manager = _ensure_manager(connection, msg, hass)
     if not manager:
         return
-    ok = await manager.remove_quick_add(msg["uid"])
+    step = await manager.remove_quick_add(msg["uid"])
+    if not step:
+        connection.send_error(msg["id"], "not_found", "Quick-add not found")
+        return
+    connection.send_result(msg["id"], {"undo_id": step})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/quick_add/move",
+        vol.Required("list_id"): str,
+        vol.Required("uid"): str,
+        vol.Optional("before_uid"): vol.Any(str, None),
+    }
+)
+@websocket_api.async_response
+async def ws_quick_add_move(hass, connection, msg):
+    manager = _ensure_manager(connection, msg, hass)
+    if not manager:
+        return
+    ok = await manager.move_quick_add(msg["uid"], msg.get("before_uid"))
     if not ok:
         connection.send_error(msg["id"], "not_found", "Quick-add not found")
         return
@@ -1132,11 +1742,220 @@ async def ws_recipe_remove(hass, connection, msg):
     manager = _ensure_manager(connection, msg, hass)
     if not manager:
         return
-    ok = await manager.remove_recipe(msg["uid"])
+    step = await manager.remove_recipe(msg["uid"])
+    if not step:
+        connection.send_error(msg["id"], "not_found", "Recipe not found")
+        return
+    connection.send_result(msg["id"], {"undo_id": step})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/recipe/move",
+        vol.Required("list_id"): str,
+        vol.Required("uid"): str,
+        vol.Optional("before_uid"): vol.Any(str, None),
+    }
+)
+@websocket_api.async_response
+async def ws_recipe_move(hass, connection, msg):
+    manager = _ensure_manager(connection, msg, hass)
+    if not manager:
+        return
+    ok = await manager.move_recipe(msg["uid"], msg.get("before_uid"))
     if not ok:
         connection.send_error(msg["id"], "not_found", "Recipe not found")
         return
     connection.send_result(msg["id"])
+
+
+# --- shop sections (kept in the OpenRouter AI entry, shared by all lists) ---
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/sections/update",
+        vol.Required("key"): str,
+        # All of the shop's sections, in order.
+        vol.Required("sections"): [str],
+        # {old name: new name}, so items stay in a section that is renamed.
+        vol.Optional("renamed", default=dict): {str: str},
+        vol.Optional("if_rev"): int,
+    }
+)
+@websocket_api.async_response
+async def ws_sections_update(hass, connection, msg):
+    key = msg["key"]
+    entry = async_get_ai_entry(hass)
+    settings = async_get_ai_settings(hass)
+    if entry is None or key not in settings.groups:
+        connection.send_error(msg["id"], "unknown_key", "No such shop")
+        return
+    names = section_names(msg["sections"])
+    if names is None:
+        connection.send_error(
+            msg["id"], "invalid_sections", "At least one section, without commas"
+        )
+        return
+    if names != settings.groups[key]:  # or it was done already
+        if _shops_changed_since(connection, msg, settings):
+            return
+        changed = settings.with_shop(key, key, names)
+        await async_save_shops(hass, entry, changed, key, key, msg["renamed"])
+    _send_shop(hass, connection, msg, {"sections": names})
+
+
+def _shops_changed_since(
+    connection: websocket_api.ActiveConnection, msg: dict, settings: AiSettings
+) -> bool:
+    """Refuse a change that was meant for older shops."""
+    if msg.get("if_rev") in (None, settings.shops_rev):
+        return False
+    connection.send_error(msg["id"], "changed", "The shops were changed since")
+    return True
+
+
+def _send_shop(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict,
+    result: dict[str, Any],
+) -> None:
+    rev = async_get_ai_settings(hass).shops_rev
+    connection.send_result(msg["id"], {**result, "shops_rev": rev})
+
+
+def _shops_entry(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> tuple[ConfigEntry, AiSettings] | None:
+    """Where the shops are kept, or an error if OpenRouter AI isn't set up."""
+    entry = async_get_ai_entry(hass)
+    if entry is None or entry.state is not ConfigEntryState.LOADED:
+        connection.send_error(msg["id"], "not_configured", "OpenRouter AI is not set up")
+        return None
+    return entry, async_get_ai_settings(hass)
+
+
+# Several devices may ask for the same thing: the second time changes nothing.
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/shop/add",
+        vol.Required("name"): str,
+        vol.Required("sections"): [str],
+    }
+)
+@websocket_api.async_response
+async def ws_shop_add(hass, connection, msg):
+    """Add a shop. One with this name, in any case, is returned as it is."""
+    if not (found := _shops_entry(hass, connection, msg)):
+        return
+    entry, settings = found
+    name, sections = shop_name(msg["name"]), section_names(msg["sections"])
+    if name is None:
+        connection.send_error(msg["id"], "invalid_shop", "A name, without |")
+        return
+    if known := settings.find_shop(name):
+        name, sections = known, settings.groups[known]
+    elif sections is None:
+        connection.send_error(
+            msg["id"], "invalid_sections", "At least one section, without commas"
+        )
+        return
+    else:
+        await async_save_shops(hass, entry, settings.with_shop(None, name, sections))
+    _send_shop(hass, connection, msg, {"key": name, "sections": sections})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/shop/rename",
+        vol.Required("key"): str,
+        vol.Required("name"): str,
+        vol.Optional("if_rev"): int,
+    }
+)
+@websocket_api.async_response
+async def ws_shop_rename(hass, connection, msg):
+    """Rename a shop, on all lists."""
+    if not (found := _shops_entry(hass, connection, msg)):
+        return
+    entry, settings = found
+    key, name = msg["key"], shop_name(msg["name"])
+    if name is None:
+        connection.send_error(msg["id"], "invalid_shop", "A name, without |")
+        return
+    taken = settings.find_shop(name)
+    if key in settings.groups:
+        if taken not in (None, key):
+            connection.send_error(msg["id"], "duplicate_shop", "The name is in use")
+            return
+        if name != key:
+            if _shops_changed_since(connection, msg, settings):
+                return
+            changed = settings.with_shop(key, name, settings.groups[key])
+            await async_save_shops(hass, entry, changed, key, name)
+    elif taken and settings.renamed.get(key) == taken:
+        name = taken  # done already
+    else:
+        connection.send_error(msg["id"], "unknown_key", "No such shop")
+        return
+    _send_shop(hass, connection, msg, {"key": name})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/shop/remove",
+        vol.Required("key"): str,
+        vol.Optional("if_rev"): int,
+    }
+)
+@websocket_api.async_response
+async def ws_shop_remove(hass, connection, msg):
+    """Remove a shop; its lists are left without one. Not an error if gone."""
+    if not (found := _shops_entry(hass, connection, msg)):
+        return
+    entry, settings = found
+    if msg["key"] in settings.groups:
+        if _shops_changed_since(connection, msg, settings):
+            return
+        await async_save_shops(hass, entry, settings.without_shop(msg["key"]))
+    _send_shop(hass, connection, msg, {})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/shop_setup/update",
+        vol.Required("list_id"): str,
+        vol.Required("shop"): str,  # "" for none
+        vol.Optional(CONF_AI_SORT): bool,
+        vol.Optional(CONF_SHOW_SECTIONS): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_shop_setup_update(hass, connection, msg):
+    """Choose the shop of a list; what is left out stays as it was, or on."""
+    manager = _ensure_manager(connection, msg, hass)
+    if not manager or not (found := _shops_entry(hass, connection, msg)):
+        return
+    entry, settings = found
+    if msg["shop"] and msg["shop"] not in settings.groups:
+        connection.send_error(msg["id"], "unknown_key", "No such shop")
+        return
+    before = settings.list_setup(manager.storage_key) or {}
+    setup = {
+        CONF_SHOP: msg["shop"],
+        **{
+            key: msg.get(key, before.get(key, True))
+            for key in (CONF_AI_SORT, CONF_SHOW_SECTIONS)
+        },
+    }
+    if setup != before:
+        await async_save_shops(
+            hass, entry, settings.with_list(manager.storage_key, setup)
+        )
+    connection.send_result(msg["id"], setup)
 
 
 # --- AI sort (OpenRouter) ---

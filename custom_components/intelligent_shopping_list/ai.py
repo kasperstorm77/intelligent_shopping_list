@@ -20,8 +20,9 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+import time
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import aiohttp
@@ -34,8 +35,16 @@ from .const import (
     CONF_AI_API_KEY,
     CONF_AI_GROUPS,
     CONF_AI_INSTRUCTION,
+    CONF_AI_LISTS,
     CONF_AI_MODEL,
+    CONF_AI_REMOVED,
+    CONF_AI_REMOVED_FROM,
+    CONF_AI_RENAMED,
+    CONF_AI_SHOPS_REV,
+    CONF_AI_SORT,
     CONF_ENTRY_TYPE,
+    CONF_SHOP,
+    CONF_SHOW_SECTIONS,
     DEFAULT_AI_GROUPS,
     DEFAULT_AI_INSTRUCTION,
     DEFAULT_AI_MODEL,
@@ -44,6 +53,7 @@ from .const import (
     LEGACY_AI_STORAGE_KEY,
     LEGACY_AI_STORAGE_VERSION,
     OPENROUTER_API_BASE,
+    REMOVED_SHOPS_MAX,
     SUGGESTED_MODELS,
 )
 
@@ -128,26 +138,6 @@ def parse_group_entry(entry: str) -> tuple[str, list[str]] | None:
     return key, values
 
 
-def normalize_group_entries(entries: Any) -> tuple[list[str], str | None]:
-    """Validate form input; returns (normalized entries, error key or None)."""
-    if isinstance(entries, str):
-        entries = [entries]
-    out: list[str] = []
-    keys: set[str] = set()
-    for entry in entries or []:
-        if not isinstance(entry, str) or not entry.strip():
-            continue  # empty rows from the multi-text widget
-        parsed = parse_group_entry(entry)
-        if parsed is None:
-            return out, "invalid_group_entry"
-        key, values = parsed
-        if key.lower() in keys:
-            return out, "duplicate_group_key"
-        keys.add(key.lower())
-        out.append(f"{key}|{', '.join(values)}")
-    return out, None
-
-
 def groups_by_key(entries: list[str]) -> dict[str, list[str]]:
     """Ordered `{key: [values]}` from stored entries (malformed ones skipped)."""
     out: dict[str, list[str]] = {}
@@ -156,6 +146,36 @@ def groups_by_key(entries: list[str]) -> dict[str, list[str]]:
         if parsed and parsed[0] not in out:
             out[parsed[0]] = parsed[1]
     return out
+
+
+def _shop_of(entry: str) -> str:
+    parsed = parse_group_entry(entry)
+    return parsed[0] if parsed else ""
+
+
+def next_rev(rev: int) -> int:
+    """A greater number: ms since 1970, also if the clock was put back."""
+    return max(rev + 1, int(time.time() * 1000))
+
+
+def shop_name(name: str) -> str | None:
+    """The name, cleaned; None if it can't be stored as "Shop|Section"."""
+    name = " ".join(name.split())
+    return name if name and "|" not in name else None
+
+
+def section_names(names: Iterable[str]) -> list[str] | None:
+    """The names, cleaned; the same one twice, in any case, is one section.
+
+    None if they can't be stored as "Shop|Section, Section".
+    """
+    found: dict[str, str] = {}
+    for name in names:
+        if name := " ".join(name.split()):
+            found.setdefault(name.lower(), name)
+    if not found or any("," in name for name in found):
+        return None
+    return list(found.values())
 
 
 # ---------------------------------------------------------------------------
@@ -171,6 +191,17 @@ class AiSettings:
     model: str = DEFAULT_AI_MODEL
     instruction: str = DEFAULT_AI_INSTRUCTION
     group_entries: list[str] = field(default_factory=lambda: list(DEFAULT_AI_GROUPS))
+    # {list ID: {"shop", "ai_sort", "show_sections"}}: what the cards of a
+    # list show. A list that was never set up is not in here.
+    lists: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # {old name: name now} of shops, for devices that were offline meanwhile.
+    renamed: dict[str, str] = field(default_factory=dict)
+    # Grows with every change of a shop: its name, its sections, their order.
+    shops_rev: int = 0
+    # {name: shops_rev it got} of shops that were deleted here, oldest first,
+    # and the `shops_rev` from which that is complete.
+    removed: dict[str, int] = field(default_factory=dict)
+    removed_from: int = 0
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, Any]) -> AiSettings:
@@ -181,6 +212,11 @@ class AiSettings:
             model=str(data.get(CONF_AI_MODEL) or DEFAULT_AI_MODEL),
             instruction=str(data.get(CONF_AI_INSTRUCTION) or DEFAULT_AI_INSTRUCTION),
             group_entries=list(DEFAULT_AI_GROUPS if groups is None else groups),
+            lists=dict(data.get(CONF_AI_LISTS) or {}),
+            renamed=dict(data.get(CONF_AI_RENAMED) or {}),
+            shops_rev=int(data.get(CONF_AI_SHOPS_REV) or 0),
+            removed=dict(data.get(CONF_AI_REMOVED) or {}),
+            removed_from=int(data.get(CONF_AI_REMOVED_FROM) or 0),
         )
 
     @property
@@ -197,6 +233,84 @@ class AiSettings:
             CONF_AI_MODEL: self.model,
             CONF_AI_INSTRUCTION: self.instruction,
             CONF_AI_GROUPS: list(self.group_entries),
+            CONF_AI_LISTS: dict(self.lists),
+            CONF_AI_RENAMED: dict(self.renamed),
+            CONF_AI_SHOPS_REV: self.shops_rev,
+            CONF_AI_REMOVED: dict(self.removed),
+            CONF_AI_REMOVED_FROM: self.removed_from,
+        }
+
+    def begun(self) -> AiSettings:
+        """With a new `shops_rev`; what was deleted before it isn't known."""
+        rev = next_rev(self.shops_rev)
+        return replace(self, shops_rev=rev, removed={}, removed_from=rev)
+
+    def changed_from(self, before: AiSettings) -> AiSettings:
+        """With a new `shops_rev`, and the shops that were deleted since."""
+        rev = next_rev(before.shops_rev)
+        now = {name.lower() for name in self.groups}
+        gone = {n for n in before.groups if n not in self.groups | self.renamed}
+        # Also by the names it had before, for a device that still uses one.
+        gone |= {old for old, name in before.renamed.items() if name in gone}
+        removed = {
+            name: since
+            for name, since in {**before.removed, **dict.fromkeys(sorted(gone), rev)}.items()
+            if name.lower() not in now
+        }
+        removed_from = before.removed_from
+        while len(removed) > REMOVED_SHOPS_MAX:
+            removed_from = removed.pop(next(iter(removed)))
+        return replace(self, shops_rev=rev, removed=removed, removed_from=removed_from)
+
+    def find_shop(self, name: str) -> str | None:
+        """The shop with this name, in any case."""
+        return next((s for s in self.groups if s.lower() == name.lower()), None)
+
+    def list_setup(self, list_id: str) -> dict[str, Any] | None:
+        """The shop a list is sorted for and what its cards show of it."""
+        if (setup := self.lists.get(list_id)) is None:
+            return None
+        shop = setup.get(CONF_SHOP)
+        return {
+            CONF_SHOP: shop if shop in self.groups else "",
+            CONF_AI_SORT: bool(setup.get(CONF_AI_SORT)),
+            CONF_SHOW_SECTIONS: bool(setup.get(CONF_SHOW_SECTIONS)),
+        }
+
+    def with_list(self, list_id: str, setup: dict[str, Any] | None) -> AiSettings:
+        """With another setup for a list; None: as if it was never set up."""
+        lists = {k: v for k, v in self.lists.items() if k != list_id}
+        return replace(self, lists=lists if setup is None else {**lists, list_id: setup})
+
+    def with_shop(self, old: str | None, new: str, sections: list[str]) -> AiSettings:
+        """With shop `old` renamed to `new`, or a new one if `old` is None."""
+        entry = f"{new}|{', '.join(sections)}"
+        entries = [entry if _shop_of(e) == old else e for e in self.group_entries]
+        if old is None:
+            entries = [*self.group_entries, entry]
+        renamed = {k: new if v == old else v for k, v in self.renamed.items()}
+        if old is not None:
+            renamed[old] = new
+        renamed.pop(new, None)  # that name is in use again
+        return replace(
+            self, group_entries=entries, lists=self._moved(old, new), renamed=renamed
+        )
+
+    def without_shop(self, shop: str) -> AiSettings:
+        """With a shop deleted; its lists are left without one."""
+        return replace(
+            self,
+            group_entries=[e for e in self.group_entries if _shop_of(e) != shop],
+            lists=self._moved(shop, ""),
+            renamed={k: v for k, v in self.renamed.items() if v != shop},
+        )
+
+    def _moved(self, old: str | None, new: str) -> dict[str, dict[str, Any]]:
+        return {
+            list_id: {**setup, CONF_SHOP: new}
+            if old and setup.get(CONF_SHOP) == old
+            else setup
+            for list_id, setup in self.lists.items()
         }
 
     def public(self) -> dict[str, Any]:

@@ -18,6 +18,10 @@ CONF_STORAGE_KEY = "storage_key"
 CONF_AUTO_REGISTER_RESOURCE = "auto_register_resource"
 CONF_LANGUAGE = "language"
 CONF_UNDO_LIMIT = "undo_limit"
+CONF_SHOW_COMPLETED = "show_completed"
+CONF_COMPLETED_LIMIT = "completed_limit"
+CONF_AUTO_CLEAR = "auto_clear"
+CONF_AUTO_CLEAR_DAYS = "auto_clear_days"
 
 # Card language per list. "auto" = each viewer's Home Assistant language.
 # Cards can override it with their own `language` option.
@@ -28,6 +32,25 @@ DEFAULT_LANGUAGE = "auto"
 DEFAULT_UNDO_LIMIT = 10
 MIN_UNDO_LIMIT = 1
 MAX_UNDO_LIMIT = 50
+
+# What the cards show of the completed items: whether, and how many before
+# "Show more".
+DEFAULT_SHOW_COMPLETED = True
+DEFAULT_COMPLETED_LIMIT = 5
+MIN_COMPLETED_LIMIT = 1
+MAX_COMPLETED_LIMIT = 100
+
+# Completed items are cleared by themselves, at night so that nothing goes
+# while someone is shopping.
+DEFAULT_AUTO_CLEAR = True
+DEFAULT_AUTO_CLEAR_DAYS = 1
+MIN_AUTO_CLEAR_DAYS = 1
+MAX_AUTO_CLEAR_DAYS = 365
+# How long a list remembers what was removed, for devices that sync with it.
+REMOVED_KEEP_DAYS = 90
+REMOVED_KEEP_MAX = 1000
+
+AUTO_CLEAR_HOUR = 4
 
 # Config entry version. 1.2 (3.7.0) added `language` + `undo_limit`; entries
 # from before keep Danish, the only language the cards had until then.
@@ -41,7 +64,7 @@ STORAGE_PATH_TEMPLATE = ".storage/intelligent_shopping_list.{key}.json"
 CARD_STATIC_URL_BASE = f"/{DOMAIN}_static"
 CARD_FILENAME = "intelligent-shopping-list.js"
 CARD_RESOURCE_URL = f"{CARD_STATIC_URL_BASE}/{CARD_FILENAME}"
-CARD_VERSION = "3.8.1"
+CARD_VERSION = "3.9.0"
 
 # ---------------------------------------------------------------------------
 # OpenRouter "AI sort"
@@ -60,6 +83,16 @@ CONF_AI_API_KEY = "api_key"
 CONF_AI_MODEL = "model"
 CONF_AI_INSTRUCTION = "instruction"
 CONF_AI_GROUPS = "groups"
+CONF_AI_LISTS = "lists"
+CONF_AI_RENAMED = "renamed"
+CONF_AI_SHOPS_REV = "shops_rev"
+CONF_AI_REMOVED = "removed"
+CONF_AI_REMOVED_FROM = "removed_from"
+REMOVED_SHOPS_MAX = 100
+# What the cards of one list show of its shop
+CONF_SHOP = "shop"
+CONF_AI_SORT = "ai_sort"
+CONF_SHOW_SECTIONS = "show_sections"  # only for apps; the cards show none
 
 OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
 
@@ -84,7 +117,7 @@ DEFAULT_AI_GROUPS: list[str] = [
 
 # Placeholders replaced before the call (plain text replace, so any other
 # braces in the instruction are left alone):
-#   {key}    — the key selected on the card, e.g. "Supermarket"
+#   {key}    — the shop the list is sorted for, e.g. "Supermarket"
 #   {values} — that key's values, comma-separated, in their configured order
 # If {values} is missing from a custom instruction the groups are appended
 # to it, so the model always sees them.

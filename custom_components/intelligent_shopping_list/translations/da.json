@@ -10,9 +10,7 @@
       "invalid_auth": "OpenRouter afviste API-nøglen.",
       "cannot_connect": "Kunne ikke kontakte OpenRouter for at tjekke nøglen. Prøv igen.",
       "api_key_required": "Der skal bruges en API-nøgle.",
-      "unknown_model": "OpenRouter har ingen model med dette ID.",
-      "invalid_group_entry": "Hver linje skal se ud som \"Nøgle|værdi, værdi, værdi\" med en nøgle og mindst én værdi.",
-      "duplicate_group_key": "Hver nøgle må kun bruges én gang."
+      "unknown_model": "OpenRouter har ingen model med dette ID."
     },
     "step": {
       "user": {
@@ -38,18 +36,16 @@
       },
       "openrouter_ai": {
         "title": "OpenRouter AI",
-        "description": "Bruges af knappen \"AI-sortering\" på indkøbslistekortene. Sættes op én gang; alle lister kan bruge det.",
+        "description": "Bruges af knappen \"AI-sortering\" på indkøbslistekortene. Sættes op én gang; alle lister kan bruge det. Butikkerne og deres afdelinger kommer bagefter, under Konfigurer.",
         "data": {
           "api_key": "API-nøgle",
           "model": "Model",
-          "groups": "Nøgler og grupper",
           "instruction": "Instruktion"
         },
         "data_description": {
           "api_key": "Din OpenRouter API-nøgle (openrouter.ai → Keys).",
           "model": "Forslagene hentes fra OpenRouter. Du kan også skrive et hvilket som helst OpenRouter model-ID.",
-          "groups": "Én linje pr. nøgle, som Nøgle|værdi, værdi, værdi. Eksempel: Supermarked|Frugt & grønt, Brød, Mejeri. Nøglen vælges i kortets indstillinger; varerne grupperes i værdiernes rækkefølge, og varer uden match lægges sidst.",
-          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af den nøgle, der er valgt på kortet, og {values_token} af nøglens værdier, kommasepareret. Lad feltet være tomt for at gendanne standarden."
+          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af butikken, og {values_token} af dens afdelinger, kommasepareret. Lad feltet være tomt for at gendanne standarden."
         }
       }
     }
@@ -60,8 +56,9 @@
       "cannot_connect": "Kunne ikke kontakte OpenRouter for at tjekke nøglen. Prøv igen.",
       "api_key_required": "Der skal bruges en API-nøgle.",
       "unknown_model": "OpenRouter har ingen model med dette ID.",
-      "invalid_group_entry": "Hver linje skal se ud som \"Nøgle|værdi, værdi, værdi\" med en nøgle og mindst én værdi.",
-      "duplicate_group_key": "Hver nøgle må kun bruges én gang."
+      "invalid_shop": "Giv butikken et navn, uden tegnet |.",
+      "duplicate_shop": "Der er allerede en butik med det navn.",
+      "no_sections": "En butik skal have mindst én afdeling."
     },
     "step": {
       "init": {
@@ -69,29 +66,92 @@
         "description": "Liste-ID: {list_id}",
         "data": {
           "language": "Kortenes sprog",
+          "show_completed": "Vis varer i kurven",
+          "completed_limit": "Varer i kurven før \"Vis flere\"",
           "undo_limit": "Fortryd-historik",
+          "auto_clear": "Tøm gennemførte automatisk",
+          "auto_clear_days": "Dage mellem tømninger",
           "auto_register_resource": "Registrér Lovelace-kortets ressource automatisk"
         },
         "data_description": {
           "language": "Sproget på kortenes tekster for denne liste. Automatisk bruger hver brugers Home Assistant-sprog. Et kort kan vælge sit eget.",
+          "show_completed": "Varer, der er krydset af, står sidst på listen, de seneste først. Gælder alle kort med denne liste, på alle dashboards.",
+          "completed_limit": "Resten foldes ud med et tryk. Bruges ikke, når varer i kurven er skjult.",
           "undo_limit": "Hvor mange handlinger fortryd-knappen kan rulle tilbage (afkrydsninger, omdøbninger, hurtig-tilføj, opskrifter). Holdes i hukommelsen; en genstart rydder den.",
+          "auto_clear": "Fjerner alt, der er krydset af, klokken 4 om natten. Første gang er efter antallet af dage herunder.",
+          "auto_clear_days": "1 tømmer hver nat, 7 en gang om ugen. Bruges ikke, når automatisk tømning er slået fra.",
           "auto_register_resource": "Tilføjer de medfølgende kort til dashboardets ressourcer automatisk. Slå fra, hvis du selv styrer ressourcerne."
         }
       },
+      "ai": {
+        "title": "Butikkens afdelinger og AI-sortering",
+        "description": "Én opsætning for alle dashboards: hvert kort, der viser en liste, følger den.",
+        "menu_options": {
+          "pick_list": "Vælg en listes butik og AI-sortering",
+          "pick_shop": "Redigér en butik og dens afdelinger",
+          "new_shop": "Tilføj en butik",
+          "openrouter_ai": "API-nøgle, model og instruktion"
+        }
+      },
+      "pick_list": {
+        "title": "Hvilken liste?",
+        "data": {
+          "list": "Liste"
+        }
+      },
+      "list_setup": {
+        "title": "{list}",
+        "description": "Gælder alle kort med denne liste, på alle dashboards.",
+        "data": {
+          "shop": "Butik",
+          "ai_sort": "Vis knappen \"AI-sortering\""
+        },
+        "data_description": {
+          "shop": "Listen sorteres efter denne butiks afdelinger. Lad feltet være tomt for en almindelig liste.",
+          "ai_sort": "Lægger varerne i samme rækkefølge som butikkens afdelinger. Du kan stadig trække dem bagefter. Den nye rækkefølge ses kun på kort med sortering Manuel eller Som modtaget."
+        }
+      },
+      "pick_shop": {
+        "title": "Hvilken butik?",
+        "data": {
+          "shop": "Butik"
+        }
+      },
+      "shop": {
+        "title": "Butik",
+        "description": "Læg afdelingerne i den rækkefølge, du går gennem butikken. Varer bliver i en afdeling, der omdøbes. Varer fra en slettet afdeling har ingen, før de sorteres igen.",
+        "data": {
+          "name": "Navn",
+          "sections": "Afdelinger",
+          "delete": "Slet butikken"
+        },
+        "data_description": {
+          "delete": "Lister, der bruger butikken, bliver almindelige lister. Varerne bliver på dem."
+        }
+      },
+      "new_shop": {
+        "title": "Ny butik",
+        "description": "Læg afdelingerne i den rækkefølge, du går gennem butikken. Adskil navne med komma for at tilføje flere på én gang.",
+        "data": {
+          "name": "Navn",
+          "sections": "Afdelinger"
+        },
+        "data_description": {
+          "name": "For eksempel Supermarked."
+        }
+      },
       "openrouter_ai": {
-        "title": "OpenRouter AI",
-        "description": "Bruges af knappen \"AI-sortering\" på indkøbslistekortene, for alle lister. Gemt API-nøgle: {key_status}",
+        "title": "Forbindelse til OpenRouter",
+        "description": "Bruges af AI-sortering for alle lister. Gemt API-nøgle: {key_status}",
         "data": {
           "api_key": "API-nøgle",
           "model": "Model",
-          "groups": "Nøgler og grupper",
           "instruction": "Instruktion"
         },
         "data_description": {
           "api_key": "Lad feltet være tomt for at beholde den gemte nøgle.",
           "model": "Forslagene hentes fra OpenRouter. Du kan også skrive et hvilket som helst OpenRouter model-ID.",
-          "groups": "Én linje pr. nøgle, som Nøgle|værdi, værdi, værdi. Eksempel: Supermarked|Frugt & grønt, Brød, Mejeri. Nøglen vælges i kortets indstillinger; varerne grupperes i værdiernes rækkefølge, og varer uden match lægges sidst.",
-          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af den nøgle, der er valgt på kortet, og {values_token} af nøglens værdier, kommasepareret. Lad feltet være tomt for at gendanne standarden."
+          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af butikken, og {values_token} af dens afdelinger, kommasepareret. Lad feltet være tomt for at gendanne standarden."
         }
       }
     }
@@ -102,6 +162,14 @@
         "auto": "Automatisk (brugerens Home Assistant-sprog)",
         "da": "Dansk",
         "en": "English"
+      }
+    },
+    "section": {
+      "fields": {
+        "name": {
+          "name": "Afdeling",
+          "description": "Adskil navne med komma for at tilføje flere på én gang."
+        }
       }
     }
   },
