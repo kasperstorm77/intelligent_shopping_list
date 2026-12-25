@@ -81,16 +81,16 @@ special characters, becomes the **list ID** (`Weekly shop` →
 | --- | --- |
 | API key | Your OpenRouter key. It is checked when you change it. In the settings, leave the field empty to keep the saved key; the key is never sent back to the browser. |
 | Model | Suggestions are loaded from OpenRouter's catalogue, or type any OpenRouter model ID. It is checked against the catalogue when you save. |
-| Instruction | The system prompt. `{key}` is replaced by the shop, and `{values}` by its sections, comma-separated. Leave it empty to restore the default. |
+| Instruction | The system prompt. `{key}` is replaced by the shop, and `{values}` by its categories, comma-separated. Leave it empty to restore the default. |
 
 Its settings (the cogwheel) open a menu. What you set there applies to every
 card on every dashboard:
 
 | Choice | |
 | --- | --- |
-| Choose a list's shop and AI sort | The shop the list is sorted for, and whether its cards show the **AI sort** button. |
-| Edit a shop and its sections | Add, rename, delete and drag the sections, or rename or delete the shop. |
-| Add a shop | A name and its sections, in the order you walk through it. A new installation has an example, "Supermarket". |
+| Choose a list's shop and AI sort | The shop the list is sorted for, and whether its cards show the **Sort with AI** button. |
+| Edit a shop and its categories | Add, rename, delete and drag the categories, or rename or delete the shop. |
+| Add a shop | A name and its categories, in the order you walk through it. A new installation has an example, "Supermarket". |
 | API key, model and instruction | The fields above. |
 
 ## Cards
@@ -176,23 +176,23 @@ Typing an item in, dragging, clearing completed and AI sort are not recorded.
 
 ## Shops
 
-A shop is a name and its sections, in the order you walk through it. Choose the
+A shop is a name and its categories, in the order you walk through it. Choose the
 shop of a list in the settings of [OpenRouter AI](#openrouter-ai-optional).
 **AI sort** then puts the items in that order: vegetables first, frozen food
 last, or whatever your shop looks like. The list stays one plain list, and you
 can drag the items as you like afterwards.
 
-Shops are edited under *Edit a shop and its sections* in the same settings.
+Shops are edited under *Edit a shop and its categories* in the same settings.
 Changes count for all lists and dashboards at once.
 
 ## AI sort
 
 With a shop chosen for the list and the button turned on in the settings of
-OpenRouter AI, the list card shows **AI sort - \<shop\>**. Pressing it:
+OpenRouter AI, the list card shows **Sort with AI**. Pressing it:
 
 1. sends only the open items, as `{id, name}` (amounts stripped), to the
-   configured model, with the instruction and the shop's sections. Items that an
-   app has put in a section are left out;
+   configured model, with the instruction and the shop's categories. Items that an
+   app has put in one are left out;
 2. asks for a strict JSON answer of `{id, group}` pairs. The answer never
    contains item names, so the model can't rename, drop or invent items;
 3. stable-sorts the open items by their group's position. Items the model
@@ -228,8 +228,8 @@ the phone is back. It is
 [in the App Store](https://apps.apple.com/app/id6762506598), but the version
 there can't use Home Assistant yet; that comes with version 1.4.0. It is
 optional: the lists and cards work fully without it, and the app works without
-Home Assistant. Connected, they share the items, the shops with their sections,
-and which shop a list is sorted for. Changes go both ways.
+Home Assistant. Connected, they share the items, the shops with their
+categories, and which shop a list is sorted for. Changes go both ways.
 
 [Family sharing relay](https://github.com/kasperstorm77/family_sharing_relay)
 is another optional integration for the app: it keeps encrypted packets for
@@ -336,7 +336,7 @@ For apps that keep a copy of a list and may be offline or lose an answer:
   checked off. This is kept for 90 days, at most 1000 items. If `removed_from`
   is newer than the last `rev` you saw, some of it is missing.
 
-The shops, their sections and the list's `shop_setup` are part of every
+The shops, their categories (`sections`) and the list's `shop_setup` are part of every
 snapshot, so a copy of them stays up to date in the same way. A shop's `key` is
 its name. After a rename, `shops_renamed` leads from every earlier name to the
 one it has now, until another shop gets that name. The `shop/…` and

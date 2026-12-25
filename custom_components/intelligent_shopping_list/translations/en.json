@@ -15,7 +15,7 @@
     "step": {
       "user": {
         "title": "What do you want to add?",
-        "description": "Shopping lists work on their own. OpenRouter AI is optional and only powers the \"AI sort\" button.",
+        "description": "Shopping lists work on their own. OpenRouter AI is optional and only powers the \"Sort with AI\" button.",
         "menu_options": {
           "list": "Shopping list",
           "openrouter_ai": "OpenRouter AI (optional, for AI sort)"
@@ -36,7 +36,7 @@
       },
       "openrouter_ai": {
         "title": "OpenRouter AI",
-        "description": "Powers the \"AI sort\" button on the shopping-list cards. Set it up once; any list can use it. The shops and their sections come afterwards, under Configure.",
+        "description": "Powers the \"Sort with AI\" button on the shopping-list cards. Set it up once; any list can use it. The shops and their categories come afterwards, under Configure.",
         "data": {
           "api_key": "API key",
           "model": "Model",
@@ -45,7 +45,7 @@
         "data_description": {
           "api_key": "Your OpenRouter API key (openrouter.ai → Keys).",
           "model": "Suggested models are loaded from OpenRouter. You can also type any OpenRouter model ID.",
-          "instruction": "The instruction the model is called with. {key_token} is replaced by the shop, and {values_token} by its sections, comma-separated. Leave empty to restore the default."
+          "instruction": "The instruction the model is called with. {key_token} is replaced by the shop, and {values_token} by its categories, comma-separated. Leave empty to restore the default."
         }
       }
     }
@@ -58,7 +58,7 @@
       "unknown_model": "OpenRouter has no model with this ID.",
       "invalid_shop": "Give the shop a name, without the character |.",
       "duplicate_shop": "There is already a shop with this name.",
-      "no_sections": "A shop needs at least one section."
+      "no_sections": "A shop needs at least one category."
     },
     "step": {
       "init": {
@@ -84,11 +84,11 @@
         }
       },
       "ai": {
-        "title": "Shop sections and AI sort",
+        "title": "Shop categories and AI sort",
         "description": "One setup for all dashboards: every card that shows a list follows it.",
         "menu_options": {
           "pick_list": "Choose a list's shop and AI sort",
-          "pick_shop": "Edit a shop and its sections",
+          "pick_shop": "Edit a shop and its categories",
           "new_shop": "Add a shop",
           "openrouter_ai": "API key, model and instruction"
         }
@@ -104,11 +104,11 @@
         "description": "Applies to every card with this list, on all dashboards.",
         "data": {
           "shop": "Shop",
-          "ai_sort": "Show the \"AI sort\" button"
+          "ai_sort": "Show the \"Sort with AI\" button"
         },
         "data_description": {
-          "shop": "The list is sorted by this shop's sections. Leave empty for a plain list.",
-          "ai_sort": "Puts the items in the order of the shop's sections. You can still drag them afterwards. The new order only shows on cards sorted Manual or As received."
+          "shop": "The list is sorted by this shop's categories. Leave empty for a plain list.",
+          "ai_sort": "Puts the items in the order of the shop's categories. You can still drag them afterwards. The new order only shows on cards sorted Manual or As received."
         }
       },
       "pick_shop": {
@@ -119,10 +119,10 @@
       },
       "shop": {
         "title": "Shop",
-        "description": "Put the sections in the order you walk through the shop. Items stay in a section that is renamed. Those of a deleted section have none until they are sorted again.",
+        "description": "Put the categories in the order you walk through the shop. AI sort puts the items in the same order.",
         "data": {
           "name": "Name",
-          "sections": "Sections",
+          "sections": "Categories",
           "delete": "Delete this shop"
         },
         "data_description": {
@@ -131,10 +131,10 @@
       },
       "new_shop": {
         "title": "New shop",
-        "description": "Put the sections in the order you walk through the shop. Separate names with commas to add several at once.",
+        "description": "Put the categories in the order you walk through the shop. Separate names with commas to add several at once.",
         "data": {
           "name": "Name",
-          "sections": "Sections"
+          "sections": "Categories"
         },
         "data_description": {
           "name": "For example Supermarket."
@@ -151,7 +151,7 @@
         "data_description": {
           "api_key": "Leave empty to keep the saved key.",
           "model": "Suggested models are loaded from OpenRouter. You can also type any OpenRouter model ID.",
-          "instruction": "The instruction the model is called with. {key_token} is replaced by the shop, and {values_token} by its sections, comma-separated. Leave empty to restore the default."
+          "instruction": "The instruction the model is called with. {key_token} is replaced by the shop, and {values_token} by its categories, comma-separated. Leave empty to restore the default."
         }
       }
     }
@@ -167,7 +167,7 @@
     "section": {
       "fields": {
         "name": {
-          "name": "Section",
+          "name": "Category",
           "description": "Separate names with commas to add several at once."
         }
       }

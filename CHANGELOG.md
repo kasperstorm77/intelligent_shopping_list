@@ -45,7 +45,7 @@
   them by the handle, or use the arrow keys on it.
 - **Shops and AI sort are set up once, for all dashboards**, in the settings of
   OpenRouter AI (the cogwheel): which shop a list is sorted for, the AI sort
-  button, and the shops with their sections, which you add, rename, delete and
+  button, and the shops with their categories, which you add, rename, delete and
   drag into the order you walk through the shop. Cards that already have an AI
   sort button keep it until you choose a shop for their list there.
 - AI sort asks about each name only once, also when it is on the list twice.

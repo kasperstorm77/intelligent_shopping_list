@@ -15,7 +15,7 @@
     "step": {
       "user": {
         "title": "Hvad vil du tilføje?",
-        "description": "Indkøbslister fungerer helt for sig selv. OpenRouter AI er valgfrit og bruges kun af knappen \"AI-sortering\".",
+        "description": "Indkøbslister fungerer helt for sig selv. OpenRouter AI er valgfrit og bruges kun af knappen \"Sortér med AI\".",
         "menu_options": {
           "list": "Indkøbsliste",
           "openrouter_ai": "OpenRouter AI (valgfrit, til AI-sortering)"
@@ -36,7 +36,7 @@
       },
       "openrouter_ai": {
         "title": "OpenRouter AI",
-        "description": "Bruges af knappen \"AI-sortering\" på indkøbslistekortene. Sættes op én gang; alle lister kan bruge det. Butikkerne og deres afdelinger kommer bagefter, under Konfigurer.",
+        "description": "Bruges af knappen \"Sortér med AI\" på indkøbslistekortene. Sættes op én gang; alle lister kan bruge det. Butikkerne og deres kategorier kommer bagefter, under Konfigurer.",
         "data": {
           "api_key": "API-nøgle",
           "model": "Model",
@@ -45,7 +45,7 @@
         "data_description": {
           "api_key": "Din OpenRouter API-nøgle (openrouter.ai → Keys).",
           "model": "Forslagene hentes fra OpenRouter. Du kan også skrive et hvilket som helst OpenRouter model-ID.",
-          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af butikken, og {values_token} af dens afdelinger, kommasepareret. Lad feltet være tomt for at gendanne standarden."
+          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af butikken, og {values_token} af dens kategorier, kommasepareret. Lad feltet være tomt for at gendanne standarden."
         }
       }
     }
@@ -58,7 +58,7 @@
       "unknown_model": "OpenRouter har ingen model med dette ID.",
       "invalid_shop": "Giv butikken et navn, uden tegnet |.",
       "duplicate_shop": "Der er allerede en butik med det navn.",
-      "no_sections": "En butik skal have mindst én afdeling."
+      "no_sections": "En butik skal have mindst én kategori."
     },
     "step": {
       "init": {
@@ -84,11 +84,11 @@
         }
       },
       "ai": {
-        "title": "Butikkens afdelinger og AI-sortering",
+        "title": "Butikkens kategorier og AI-sortering",
         "description": "Én opsætning for alle dashboards: hvert kort, der viser en liste, følger den.",
         "menu_options": {
           "pick_list": "Vælg en listes butik og AI-sortering",
-          "pick_shop": "Redigér en butik og dens afdelinger",
+          "pick_shop": "Redigér en butik og dens kategorier",
           "new_shop": "Tilføj en butik",
           "openrouter_ai": "API-nøgle, model og instruktion"
         }
@@ -104,11 +104,11 @@
         "description": "Gælder alle kort med denne liste, på alle dashboards.",
         "data": {
           "shop": "Butik",
-          "ai_sort": "Vis knappen \"AI-sortering\""
+          "ai_sort": "Vis knappen \"Sortér med AI\""
         },
         "data_description": {
-          "shop": "Listen sorteres efter denne butiks afdelinger. Lad feltet være tomt for en almindelig liste.",
-          "ai_sort": "Lægger varerne i samme rækkefølge som butikkens afdelinger. Du kan stadig trække dem bagefter. Den nye rækkefølge ses kun på kort med sortering Manuel eller Som modtaget."
+          "shop": "Listen sorteres efter denne butiks kategorier. Lad feltet være tomt for en almindelig liste.",
+          "ai_sort": "Lægger varerne i samme rækkefølge som butikkens kategorier. Du kan stadig trække dem bagefter. Den nye rækkefølge ses kun på kort med sortering Manuel eller Som modtaget."
         }
       },
       "pick_shop": {
@@ -119,10 +119,10 @@
       },
       "shop": {
         "title": "Butik",
-        "description": "Læg afdelingerne i den rækkefølge, du går gennem butikken. Varer bliver i en afdeling, der omdøbes. Varer fra en slettet afdeling har ingen, før de sorteres igen.",
+        "description": "Læg kategorierne i den rækkefølge, du går gennem butikken. AI-sortering lægger varerne i samme rækkefølge.",
         "data": {
           "name": "Navn",
-          "sections": "Afdelinger",
+          "sections": "Kategorier",
           "delete": "Slet butikken"
         },
         "data_description": {
@@ -131,10 +131,10 @@
       },
       "new_shop": {
         "title": "Ny butik",
-        "description": "Læg afdelingerne i den rækkefølge, du går gennem butikken. Adskil navne med komma for at tilføje flere på én gang.",
+        "description": "Læg kategorierne i den rækkefølge, du går gennem butikken. Adskil navne med komma for at tilføje flere på én gang.",
         "data": {
           "name": "Navn",
-          "sections": "Afdelinger"
+          "sections": "Kategorier"
         },
         "data_description": {
           "name": "For eksempel Supermarked."
@@ -151,7 +151,7 @@
         "data_description": {
           "api_key": "Lad feltet være tomt for at beholde den gemte nøgle.",
           "model": "Forslagene hentes fra OpenRouter. Du kan også skrive et hvilket som helst OpenRouter model-ID.",
-          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af butikken, og {values_token} af dens afdelinger, kommasepareret. Lad feltet være tomt for at gendanne standarden."
+          "instruction": "Instruktionen, modellen kaldes med. {key_token} erstattes af butikken, og {values_token} af dens kategorier, kommasepareret. Lad feltet være tomt for at gendanne standarden."
         }
       }
     }
@@ -167,7 +167,7 @@
     "section": {
       "fields": {
         "name": {
-          "name": "Afdeling",
+          "name": "Kategori",
           "description": "Adskil navne med komma for at tilføje flere på én gang."
         }
       }
