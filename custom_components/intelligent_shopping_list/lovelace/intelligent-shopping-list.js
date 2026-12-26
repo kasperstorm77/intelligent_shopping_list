@@ -772,7 +772,7 @@ class IslBaseCard extends HTMLElement {
             // {shop, ai_sort} from the integration's settings;
             // null = the list was never set up there.
             shop_setup: msg?.shop_setup || null,
-            // Set for the list in the integration (older backend: the defaults).
+            // Set for the list in the integration (older backend: always shown).
             show_completed: msg?.show_completed ?? true,
             completed_limit: msg?.completed_limit ?? 5, // rows before "Show more"
             // null = backend older than 3.6.0 (no undo support).

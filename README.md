@@ -69,7 +69,7 @@ special characters, becomes the **list ID** (`Weekly shop` →
 | Option | Default | |
 | --- | --- | --- |
 | Card language | Automatic | `Automatic` uses each viewer's Home Assistant language (English is the fallback). `Dansk` or `English` sets it for everyone. A card can override it. |
-| Show ticked items | on | Ticked items stand last on the list, under *In the basket*, the latest first. |
+| Show ticked items | off | When on, ticked items stand last on the list, under *In the basket*, the latest first. |
 | Ticked items before “Show more” | 5 | The rest unfold with a tap (1–100). |
 | Undo history | 10 | How many actions the undo button can revert (1–50). Kept in memory; a restart clears it. |
 | Clear completed items automatically | on | Removes everything that is checked off, at 4 in the morning. The first time is after the number of days below. |

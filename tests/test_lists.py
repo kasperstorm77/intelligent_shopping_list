@@ -226,6 +226,16 @@ async def test_split_reads_a_line_without_saving(hass, make_list, ws) -> None:
     assert names(hass) == []
 
 
+@pytest.fixture
+def at_noon(freezer):
+    """Start at noon in the tests' time zone, so the first night is tomorrow's.
+
+    Listed before the other fixtures: the login must be from the same time.
+    """
+    freezer.move_to("2026-12-25 20:00:00+00:00")
+    return freezer
+
+
 async def nights(hass, freezer, count: int) -> None:
     """Pass `count` nights at 4 o'clock."""
     for _ in range(count):
@@ -244,7 +254,7 @@ async def add_completed(ws, *texts: str) -> None:
         await ws("update", uid=uid, status="completed", **L)
 
 
-async def test_completed_items_go_every_night_by_default(hass, make_list, ws, freezer) -> None:
+async def test_completed_items_go_every_night_by_default(at_noon, hass, make_list, ws, freezer) -> None:
     await make_list()
     await add_completed(ws, "Milk", "Eggs")
     await ws("add", summary="Bread", **L)
@@ -256,7 +266,7 @@ async def test_completed_items_go_every_night_by_default(hass, make_list, ws, fr
     assert names(hass) == ["Bread"]
 
 
-async def test_days_between_clearings(hass, make_list, ws, freezer) -> None:
+async def test_days_between_clearings(at_noon, hass, make_list, ws, freezer) -> None:
     entry = await make_list(auto_clear=True, auto_clear_days=3)
     await add_completed(ws, "Milk")
     await nights(hass, freezer, 2)
@@ -289,15 +299,15 @@ async def test_what_cards_show_of_completed_items(hass, make_list, ws) -> None:
         snap = entry.runtime_data.manager.snapshot()
         return snap["show_completed"], snap["completed_limit"]
 
-    assert shown() == (True, 5)  # also for lists from before 3.9.0
+    assert shown() == (False, 5)  # also for lists that never saved this setting
     form = await hass.config_entries.options.async_init(entry.entry_id)
     defaults = {str(k): k.default() for k in form["data_schema"].schema}
-    assert (defaults["show_completed"], defaults["completed_limit"]) == (True, 5)
+    assert (defaults["show_completed"], defaults["completed_limit"]) == (False, 5)
     await hass.config_entries.options.async_configure(
-        form["flow_id"], {**defaults, "show_completed": False, "completed_limit": 8.0}
+        form["flow_id"], {**defaults, "show_completed": True, "completed_limit": 8.0}
     )
     await hass.async_block_till_done()
-    assert shown() == (False, 8)
+    assert shown() == (True, 8)
     assert isinstance(entry.options["completed_limit"], int)
 
     form = await hass.config_entries.options.async_init(entry.entry_id)

@@ -35,7 +35,7 @@ MAX_UNDO_LIMIT = 50
 
 # What the cards show of the completed items: whether, and how many before
 # "Show more".
-DEFAULT_SHOW_COMPLETED = True
+DEFAULT_SHOW_COMPLETED = False
 DEFAULT_COMPLETED_LIMIT = 5
 MIN_COMPLETED_LIMIT = 1
 MAX_COMPLETED_LIMIT = 100

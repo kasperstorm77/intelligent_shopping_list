@@ -2,8 +2,12 @@
 
 ## Unreleased
 
+- **Ticked items are hidden by default.** This also applies to lists where you
+  have never saved the list's settings. Turn on *Show ticked items* there (the
+  cogwheel) to see them last on the list, under *In the basket*. Undo brings
+  back an item ticked by mistake.
 - The list settings now say "Show ticked items" and "Ticked items before “Show
-  more”", because a ticked item may already be bought. Nothing else changes.
+  more”", because a ticked item may already be bought.
 
 ## 3.9.0
 
