@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **One size and one look for each kind of control**, on all three cards, in the
+  menu and in the form: fields and buttons are 44 high, rows 48. Texts have
+  three sizes, Home Assistant's own, so they follow your theme.
+- The pencil and *Done* are round buttons like undo and AI sort, the menu of the
+  three dots has icons, and "Show more" is a row like the others.
+- The form of a usual item or recipe no longer has a *Remove* button; it is in
+  the same menu that opens the form.
+
 ## 3.9.1
 
 - **Ticked items are hidden by default.** This also applies to lists where you

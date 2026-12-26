@@ -65,7 +65,7 @@ def test_card_only_uses_texts_that_exist() -> None:
     used |= set(re.findall(r'(?:label|help): "(\w+)"', code))
     colors = re.search(r"COLOR_CHOICES = \[(.*?)\]", CARD, re.S)[1]
     used |= {f"color_{c}" for c in re.findall(r'"([\w-]+)"', colors)}
-    assert len(used) > 90
+    assert len(used) > 80
     # The list field is labelled "List", not after its option name.
     assert used - known.keys() == {"ed_list_id"}
 

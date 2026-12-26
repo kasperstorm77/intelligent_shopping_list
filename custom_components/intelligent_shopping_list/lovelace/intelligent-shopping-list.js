@@ -895,7 +895,7 @@ const dotsHtml = (t) => `
   </button>`;
 
 /**
- * Open the menu of a row's or tile's three dots: [{text, danger, run}]. It
+ * Open the menu of a row's or tile's three dots: [{icon, text, danger, run}]. It
  * covers the page, unseen, so a tap beside it closes it and does nothing else.
  */
 const openMenu = (dots, items) => {
@@ -903,8 +903,9 @@ const openMenu = (dots, items) => {
   const uid = dots.closest("[data-uid]").getAttribute("data-uid");
   const menu = document.createElement("div");
   menu.className = "isl-menu";
-  menu.innerHTML = `<div role="menu">${items.map(({ text, danger }) => `
-    <button type="button" role="menuitem" class="${danger ? "danger" : ""}">${escapeHtml(text)}</button>`).join("")}
+  menu.innerHTML = `<div role="menu">${items.map(({ icon, text, danger }) => `
+    <button type="button" role="menuitem" class="${danger ? "danger" : ""}">
+      <ha-icon icon="${icon}"></ha-icon><span>${escapeHtml(text)}</span></button>`).join("")}
   </div>`;
   const box = menu.firstElementChild;
   const rows = [...box.children];
@@ -1253,7 +1254,7 @@ class IslRows {
     const circle = this._on.onToggle ? '<span class="isl-circle"></span>' : "";
     const itemPart = (row) => {
       if (this._editingId === row.id) {
-        return `${circle}<input type="text" class="isl-summary-input" data-isl-action="rename"
+        return `${circle}<input type="text" class="isl-input isl-summary-input" data-isl-action="rename"
           value="${escapeAttr(row.text)}" aria-label="${escapeAttr(t("edit_item"))}" autocomplete="off" />`;
       }
       if (!circle) return `<div class="isl-summary">${itemHtml(row)}</div>`;
@@ -1293,8 +1294,11 @@ class IslRows {
     part("toggle")?.addEventListener("click", () => this._on.onToggle(row));
     this._sorter.wire(el);
     part("menu").addEventListener("click", (e) => openMenu(e.currentTarget, [
-      { text: t("edit_item"), run: () => this._edit(row.id) },
-      { text: removeText, danger: true, run: () => this._on.onRemove(this._row(row.id) ?? row) },
+      { icon: "mdi:pencil", text: t("edit_item"), run: () => this._edit(row.id) },
+      {
+        icon: "mdi:close", text: removeText, danger: true,
+        run: () => this._on.onRemove(this._row(row.id) ?? row),
+      },
     ]));
     const input = part("rename");
     if (!input) return;
@@ -1322,57 +1326,77 @@ class IslRows {
   }
 }
 
+/**
+ * One size and one look for each kind of control, on all cards, in the menu
+ * and in the form. Texts have three sizes, Home Assistant's own, so they
+ * follow the theme; heights are least heights, so larger text makes them grow.
+ */
 const SHARED_STYLES = `
-  .isl-board-head {
-    display: flex; align-items: center; gap: 8px;
-    font-weight: 600; font-size: 1rem;
-    color: var(--primary-text-color);
-    border-bottom: 1px solid var(--divider-color);
-    padding-bottom: 6px;
+  .isl-card-root { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+  .isl-card-root, .isl-menu {
+    font-size: var(--ha-font-size-m, 14px); line-height: calc(20 / 14);
   }
-  .isl-board-head ha-icon { --mdc-icon-size: 20px; color: var(--primary-color); }
-  .isl-board-head .spacer { flex: 1; }
-  .isl-icon-btn {
-    background: transparent; border: 1px solid transparent;
-    color: var(--secondary-text-color); font: inherit; font-weight: 500;
-    cursor: pointer; border-radius: 8px; box-sizing: border-box;
-    min-width: 44px; height: 44px; margin: -6px -8px -6px 0; padding: 0 8px;
+  .isl-note, .isl-tile-sub, .isl-form label > span, .isl-form-label {
+    font-size: var(--ha-font-size-s, 12px); line-height: calc(16 / 12); font-weight: 400;
+    color: var(--secondary-text-color);
+  }
+
+  /* The top of a card */
+  .isl-top { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .isl-top > ha-icon { flex: none; --mdc-icon-size: 20px; color: var(--primary-color); }
+  .isl-top-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .isl-title { font-size: var(--ha-font-size-l, 16px); line-height: calc(24 / 16); font-weight: 700; }
+  .isl-count { color: var(--secondary-text-color); }
+  .isl-count strong { color: var(--primary-text-color); font-weight: 700; }
+  .isl-round-btn {
+    position: relative; flex: none; box-sizing: border-box;
+    min-width: 44px; min-height: 44px; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
-  }
-  .isl-icon-btn:hover { color: var(--primary-color); border-color: var(--divider-color); }
-  .isl-icon-btn ha-icon { --mdc-icon-size: 20px; color: inherit; }
-  .isl-icon-btn.active { color: var(--primary-color); }
-  .isl-add-row { display: flex; gap: 8px; }
-  .isl-input {
-    flex: 1; background: var(--card-background-color);
+    background: var(--card-background-color);
     color: var(--primary-text-color);
     border: 1px solid var(--divider-color);
-    border-radius: 8px; padding: 8px 12px;
-    font-size: 0.95rem; font-family: inherit; outline: none;
-    min-width: 0; min-height: 44px; box-sizing: border-box;
+    border-radius: 22px; cursor: pointer; font: inherit; font-weight: 600;
   }
+  .isl-round-btn::after { content: ""; position: absolute; inset: -3px; } /* 48 to hit */
+  .isl-round-btn.active { padding: 0 16px; color: var(--primary-color); }
+  .isl-round-btn:hover:not([disabled]) { color: var(--primary-color); border-color: var(--primary-color); }
+  .isl-round-btn[disabled] { opacity: 0.4; cursor: default; }
+  .isl-round-btn ha-icon { --mdc-icon-size: 20px; }
+  .isl-round-btn.busy { cursor: progress; opacity: 0.7; }
+  .isl-round-btn.busy ha-icon { animation: isl-ai-spin 0.9s linear infinite; }
+  @keyframes isl-ai-spin { to { transform: rotate(360deg); } }
+
+  /* What one types in, and the button beside it */
+  .isl-input {
+    flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box;
+    padding: 0 12px; border: 1px solid var(--divider-color); border-radius: 8px;
+    background: var(--card-background-color); color: var(--primary-text-color);
+    font: inherit; font-weight: 400; outline: none;
+  }
+  select.isl-input { padding: 0 8px; } /* browsers add 4 of their own */
   .isl-input:focus { border-color: var(--primary-color); }
+  .isl-add-row { display: flex; gap: 8px; }
   .isl-add-btn {
     background: var(--primary-color); color: var(--text-primary-color, #fff);
-    border: none; border-radius: 8px; width: 44px; flex: none; cursor: pointer;
+    border: none; border-radius: 8px; width: 44px; min-height: 44px; padding: 0;
+    flex: none; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
   }
   .isl-add-btn ha-icon { --mdc-icon-size: 20px; }
+
+  /* Rows */
   .isl-list { display: flex; flex-direction: column; }
-  .isl-empty {
-    color: var(--secondary-text-color); font-style: italic; padding: 6px 0;
-  }
+  .isl-empty { color: var(--secondary-text-color); padding: 6px 0; }
   .isl-row {
-    display: flex; align-items: center;
-    min-height: 45px; box-sizing: border-box;
+    display: flex; align-items: center; min-height: 48px;
     border-bottom: 1px solid var(--divider-color);
   }
   .isl-row:last-child { border-bottom: none; }
   .isl-row--done .isl-name { text-decoration: line-through; color: var(--secondary-text-color); }
   .isl-summary {
-    flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box;
+    flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box;
     display: flex; align-items: center;
-    padding: 2px 0; border: none; border-radius: 8px;
+    padding: 10px 0; border: none; border-radius: 8px;
     background: transparent; color: inherit; font: inherit; text-align: start;
   }
   button.isl-summary { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -1380,22 +1404,11 @@ const SHARED_STYLES = `
   @media (hover: hover) {
     button.isl-summary:hover { background: var(--secondary-background-color); }
   }
-  .isl-summary:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
   .isl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .isl-name { font-weight: 500; overflow-wrap: anywhere; }
-  .isl-note { color: var(--secondary-text-color); font-size: 0.85rem; overflow-wrap: anywhere; }
-  .isl-summary-input {
-    flex: 1; min-width: 0;
-    background: var(--card-background-color);
-    color: var(--primary-text-color);
-    border: 1px solid var(--primary-color);
-    border-radius: 6px;
-    padding: 4px 6px;
-    font-size: inherit; font-family: inherit;
-    outline: none;
-  }
+  .isl-note { overflow-wrap: anywhere; }
   .isl-circle {
-    flex: none; width: 24px; height: 24px; margin: 0 10px; box-sizing: border-box;
+    flex: none; width: 22px; height: 22px; margin: 0 12px 0 8px; box-sizing: border-box;
     border: 2px solid var(--secondary-text-color); border-radius: 50%;
     position: relative;
   }
@@ -1403,36 +1416,70 @@ const SHARED_STYLES = `
   .isl-row > .isl-summary:first-child > .isl-circle,
   .isl-row > .isl-circle:first-child { margin-inline-start: 0; }
   /* Rows without handles, below some that have them. */
-  .isl-indent > .isl-row { padding-inline-start: 42px; }
+  .isl-indent .isl-row { padding-inline-start: 42px; }
   .isl-row--done .isl-circle { background: var(--success-color); border-color: var(--success-color); }
   .isl-row--done .isl-circle::after {
-    content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px;
+    content: ""; position: absolute; left: 6px; top: 2px; width: 4px; height: 9px;
     border: solid var(--card-background-color, #fff);
-    border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+    border-width: 0 2px 2px 0; transform: rotate(45deg);
   }
   .isl-handle, .isl-dots {
     flex: none; display: inline-flex; align-items: center; justify-content: center;
-    width: 44px; height: 44px; padding: 0;
+    width: 48px; height: 48px; padding: 0;
     background: transparent; border: none; border-radius: 8px;
     color: var(--secondary-text-color); cursor: pointer;
   }
-  .isl-dots { margin-inline-end: -12px; }
+  /* The sign, not what one hits, stands at the card's edge. */
+  .isl-dots { margin-inline-end: -14px; }
   .isl-handle {
-    margin-inline-start: -12px; cursor: grab;
+    margin-inline-start: -14px; cursor: grab;
     touch-action: none; user-select: none; -webkit-user-select: none;
     -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   }
   .isl-handle:hover, .isl-dots:hover { color: var(--primary-text-color); }
-  .isl-handle:focus-visible, .isl-dots:focus-visible, .isl-icon-btn:focus-visible {
+  .isl-handle ha-icon, .isl-dots ha-icon { --mdc-icon-size: 20px; pointer-events: none; }
+
+  /* The basket: 22 below the list, 7 above its own rows */
+  .isl-basket { margin-top: 10px; }
+  .isl-basket-head {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 24px; margin-bottom: 7px; font-weight: 600;
+    color: var(--secondary-text-color);
+  }
+  .isl-clear {
+    position: relative; min-height: 24px; padding: 0;
+    background: none; border: none; border-radius: 8px; cursor: pointer;
+    font: inherit; color: var(--primary-color);
+  }
+  /* 48 to hit, more of it above: clearing can't be undone, so none of it
+     lies over the first row. */
+  .isl-clear::after { content: ""; position: absolute; inset: -17px -12px -7px; }
+  .isl-more {
+    display: flex; align-items: center; gap: 13px;
+    width: 100%; min-height: 48px; box-sizing: border-box;
+    padding: 0; padding-inline-start: 1px;
+    background: none; border: none; border-radius: 8px; cursor: pointer;
+    font: inherit; font-weight: 500; text-align: start; color: var(--primary-color);
+  }
+  .isl-more[hidden] { display: none; }
+  .isl-more ha-icon { flex: none; --mdc-icon-size: 20px; }
+  .isl-indent .isl-more { padding-inline-start: 43px; }
+
+  .isl-round-btn:focus-visible, .isl-clear:focus-visible {
+    outline: 2px solid var(--primary-color); outline-offset: 2px;
+  }
+  .isl-summary:focus-visible, .isl-handle:focus-visible, .isl-dots:focus-visible,
+  .isl-more:focus-visible {
     outline: 2px solid var(--primary-color); outline-offset: -2px;
   }
-  .isl-handle ha-icon, .isl-dots ha-icon { --mdc-icon-size: 20px; pointer-events: none; }
+
+  /* The menu of the three dots */
   .isl-menu {
     position: fixed; inset: 0; z-index: 10; width: auto; height: auto;
     margin: 0; padding: 0; border: none; background: none; overflow: hidden;
   }
   .isl-menu > div {
-    position: absolute; min-width: 160px; max-width: calc(100vw - 16px);
+    position: absolute; min-width: 190px; max-width: calc(100vw - 16px);
     box-sizing: border-box; padding: 4px 0; overflow: hidden;
     /* The theme's card colour, but never see-through. */
     background: linear-gradient(var(--card-background-color), var(--card-background-color)),
@@ -1441,14 +1488,17 @@ const SHARED_STYLES = `
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   }
   .isl-menu button {
-    display: block; width: 100%; min-height: 44px; padding: 0 16px;
-    background: none; border: none; font: inherit; text-align: start;
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; min-height: 44px; padding: 0 16px;
+    background: none; border: none; font: inherit; font-weight: 400; text-align: start;
     color: var(--primary-text-color); cursor: pointer;
   }
+  .isl-menu ha-icon { flex: none; --mdc-icon-size: 20px; }
   .isl-menu button.danger { color: var(--error-color); }
   .isl-menu button:hover, .isl-menu button:focus-visible {
     background: var(--secondary-background-color); outline: none;
   }
+
   .isl-sorting { user-select: none; -webkit-user-select: none; cursor: grabbing; }
   .isl-sorting .isl-handle { cursor: grabbing; }
   .isl-dragging {
@@ -1465,7 +1515,6 @@ const SHARED_STYLES = `
 
 const TILE_BOARD_STYLES = `
   ${SHARED_STYLES}
-  .isl-card-root { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
   .isl-grid { display: grid; gap: 8px; }
   .isl-tile {
     position: relative;
@@ -1484,14 +1533,11 @@ const TILE_BOARD_STYLES = `
     --mdc-icon-size: 28px;
     color: var(--isl-tile-color, var(--primary-color));
   }
-  .isl-tile-name {
-    max-width: 100%; font-size: 0.85rem; text-align: center; line-height: 1.1; font-weight: 500;
-  }
-  .isl-tile-sub  { font-size: 0.72rem; color: var(--secondary-text-color); }
+  .isl-tile-name { max-width: 100%; text-align: center; font-weight: 500; overflow-wrap: anywhere; }
 
   .isl-tile.isl-dragging { transition: none; }
   .isl-tile .isl-handle, .isl-tile .isl-dots {
-    position: absolute; top: 0; width: min(44px, 50%); margin: 0;
+    position: absolute; top: 0; width: min(48px, 50%); margin: 0;
     color: var(--primary-text-color);
   }
   .isl-tile .isl-handle { left: 0; }
@@ -1505,40 +1551,22 @@ const TILE_BOARD_STYLES = `
   }
   .isl-add-tile ha-icon { color: var(--secondary-text-color); }
 
-  /* Inline editor / form */
+  /* The form of a tile or recipe */
   .isl-form {
-    display: flex; flex-direction: column; gap: 8px;
-    padding: 10px;
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 12px;
     border: 1px solid var(--divider-color);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--secondary-background-color);
   }
-  .isl-form label { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-  .isl-form label > span {
-    font-size: 0.75rem; color: var(--secondary-text-color);
-  }
-  .isl-form input[type="text"],
-  .isl-form select {
-    background: var(--card-background-color);
-    color: var(--primary-text-color);
-    border: 1px solid var(--divider-color);
-    border-radius: 6px; padding: 6px 8px; font-size: 0.9rem;
-    outline: none; font-family: inherit;
-  }
-  .isl-form input:focus, .isl-form select:focus {
-    border-color: var(--primary-color);
-  }
-  .isl-form-label { font-size: 0.75rem; color: var(--secondary-text-color); }
-  .isl-form-row { display: flex; gap: 8px; }
-  .isl-form-row > label { min-width: 0; }
-  .isl-form-actions { display: flex; gap: 8px; justify-content: flex-end; }
-  .isl-form-actions .spacer { flex: 1; }
+  .isl-form label, .isl-form-field { display: flex; flex-direction: column; gap: 4px; }
+  .isl-form label > .isl-input { flex: none; width: 100%; }
+  .isl-form-actions { display: flex; gap: 8px; }
   .isl-btn {
-    border: 1px solid var(--divider-color);
-    background: var(--card-background-color);
-    color: var(--primary-text-color);
-    border-radius: 8px; padding: 6px 12px; min-height: 44px;
-    font-family: inherit; font-size: 0.95rem; cursor: pointer;
+    flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 12px;
+    border: 1px solid var(--divider-color); border-radius: 8px;
+    background: var(--card-background-color); color: var(--primary-text-color);
+    font: inherit; font-weight: 600; cursor: pointer;
   }
   .isl-btn:hover { background: var(--secondary-background-color); }
   .isl-btn.primary {
@@ -1546,8 +1574,8 @@ const TILE_BOARD_STYLES = `
     color: var(--text-primary-color, #fff);
     border-color: var(--primary-color);
   }
-  .isl-btn.danger {
-    color: var(--error-color); border-color: var(--error-color);
+  .isl-btn:focus-visible, .isl-add-btn:focus-visible {
+    outline: 2px solid var(--primary-color); outline-offset: 2px;
   }
 `;
 
@@ -1880,7 +1908,7 @@ class IntelligentShoppingListCard extends IslBaseCard {
 
     this.innerHTML = `
       <ha-card>
-        <style>${this._styles()}</style>
+        <style>${SHARED_STYLES}</style>
         <div class="isl-card-root">
           <div class="isl-top">
             ${cfg.list_heading_icon ? `<ha-icon icon="${escapeAttr(cfg.list_heading_icon)}"></ha-icon>` : ""}
@@ -1897,7 +1925,7 @@ class IntelligentShoppingListCard extends IslBaseCard {
             icon: cfg.add_button_icon,
           })}
           <div class="isl-list" data-isl="list"></div>
-          <div data-isl="basket" hidden>
+          <div class="isl-basket" data-isl="basket" hidden>
             <div class="isl-basket-head">
               <span>${escapeHtml(this._t("basket"))}</span>
               ${cfg.clear_completed ? `
@@ -1966,10 +1994,10 @@ class IntelligentShoppingListCard extends IslBaseCard {
       draggable: this._canReorder(),
       emptyText: this._txt("empty_list_text"),
     });
-    this.querySelector('[data-isl="basket"]').hidden = !done.length;
+    const basket = this.querySelector('[data-isl="basket"]');
+    basket.hidden = !done.length;
     // Its circles stand below the others, also when those have handles.
-    this.querySelector('[data-isl="basket-list"]').classList
-      .toggle("isl-indent", this._rows.hasHandles);
+    basket.classList.toggle("isl-indent", this._rows.hasHandles);
     this._renderBasket(done, options);
   }
 
@@ -1981,48 +2009,10 @@ class IntelligentShoppingListCard extends IslBaseCard {
     this._basket.render(this._basketOpen ? done : done.slice(0, limit), options);
     const button = this.querySelector('[data-isl="more"]');
     button.hidden = more <= 0;
-    button.textContent = this._t(this._basketOpen ? "show_fewer" : "show_more", { n: more });
+    button.innerHTML = `
+      <ha-icon icon="mdi:chevron-${this._basketOpen ? "up" : "down"}"></ha-icon>
+      <span>${escapeHtml(this._t(this._basketOpen ? "show_fewer" : "show_more", { n: more }))}</span>`;
     button.setAttribute("aria-expanded", String(this._basketOpen));
-  }
-
-  _styles() {
-    return `
-      ${SHARED_STYLES}
-      .isl-card-root { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
-      .isl-top { display: flex; align-items: center; gap: 8px; }
-      .isl-top > ha-icon { flex: none; --mdc-icon-size: 24px; color: var(--primary-color); }
-      .isl-top-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-      .isl-title { font-size: 19px; font-weight: 700; line-height: 1.3; }
-      .isl-count { font-size: 15px; color: var(--secondary-text-color); }
-      .isl-count strong { color: var(--primary-text-color); font-weight: 700; }
-      .isl-round-btn {
-        flex: none; width: 44px; height: 44px; padding: 0;
-        display: inline-flex; align-items: center; justify-content: center;
-        background: var(--card-background-color);
-        color: var(--primary-text-color);
-        border: 1px solid var(--divider-color);
-        border-radius: 50%; cursor: pointer;
-      }
-      .isl-round-btn:hover:not([disabled]) { color: var(--primary-color); border-color: var(--primary-color); }
-      .isl-round-btn:focus-visible, .isl-clear:focus-visible, .isl-more:focus-visible {
-        outline: 2px solid var(--primary-color); outline-offset: 2px;
-      }
-      .isl-round-btn[disabled] { opacity: 0.4; cursor: default; }
-      .isl-round-btn ha-icon { --mdc-icon-size: 20px; }
-      .isl-round-btn.busy { cursor: progress; opacity: 0.7; }
-      .isl-round-btn.busy ha-icon { animation: isl-ai-spin 0.9s linear infinite; }
-      .isl-basket-head {
-        display: flex; align-items: center; justify-content: space-between;
-        min-height: 44px; font-size: 0.85rem; font-weight: 600;
-        color: var(--secondary-text-color);
-      }
-      .isl-clear, .isl-more {
-        min-width: 44px; height: 44px; margin-inline: -8px; padding: 0 8px;
-        background: none; border: none; border-radius: 8px; cursor: pointer;
-        font: inherit; font-size: 0.95rem; color: var(--primary-color);
-      }
-      @keyframes isl-ai-spin { to { transform: rotate(360deg); } }
-    `;
   }
 }
 
@@ -2047,6 +2037,7 @@ class IslBoardCard extends IslBaseCard {
   get _tiles() { return ""; } // the tiles' key in the snapshot
   get _type() { return ""; } // the start of their commands
   get _texts() { return {}; } // {edit, remove, create}: keys of the menu's and add tile's texts
+  get _removeIcon() { return "mdi:close"; }
   _tileBody() { return ""; }
   _tileHint() { return ""; }
   _onTap() { /* override */ }
@@ -2080,11 +2071,12 @@ class IslBoardCard extends IslBaseCard {
       <ha-card>
         <style>${TILE_BOARD_STYLES}</style>
         <div class="isl-card-root">
-          <div class="isl-board-head">
+          <div class="isl-top">
             <ha-icon icon="${escapeAttr(cfg.heading_icon)}"></ha-icon>
-            <span>${escapeHtml(this._txt("heading"))}</span>
-            <span class="spacer"></span>
-            ${cfg.allow_edit ? '<button type="button" class="isl-icon-btn" data-isl-action="toggle-edit"></button>' : ""}
+            <div class="isl-top-text">
+              <div class="isl-title">${escapeHtml(this._txt("heading"))}</div>
+            </div>
+            ${cfg.allow_edit ? '<button type="button" class="isl-round-btn" data-isl-action="toggle-edit"></button>' : ""}
           </div>
           <div data-isl="board"></div>
         </div>
@@ -2191,8 +2183,11 @@ class IslBoardCard extends IslBaseCard {
       this._sorter.wire(el);
       el.querySelector('[data-isl-action="menu"]').addEventListener("click", (e) =>
         openMenu(e.currentTarget, [
-          { text: t(this._texts.edit), run: () => this._openForm(uid) },
-          { text: t(this._texts.remove), danger: true, run: () => this._deleteTile(uid) },
+          { icon: "mdi:pencil", text: t(this._texts.edit), run: () => this._openForm(uid) },
+          {
+            icon: this._removeIcon, text: t(this._texts.remove), danger: true,
+            run: () => this._deleteTile(uid),
+          },
         ]));
     });
     board.querySelectorAll(".isl-tile").forEach((el) => el.addEventListener("keydown", (e) => {
@@ -2263,30 +2258,24 @@ class IntelligentShoppingListQuickAddCard extends IslBoardCard {
       : (this._snap.quick_add.find((t) => t.uid === this._form) || { name: "", icon: "", color: "" });
     return `
       <div class="isl-form">
-        <div class="isl-form-row">
-          <label>
-            <span>${escapeHtml(this._t("name_required"))}</span>
-            <input type="text" data-form="name" value="${escapeAttr(tile.name)}" placeholder="${escapeAttr(this._t("qa_name_ph"))}" />
-          </label>
-        </div>
-        <div class="isl-form-row">
-          <label>
-            <span>${escapeHtml(this._t("icon"))}</span>
-            <ha-icon-picker data-form="icon"></ha-icon-picker>
-          </label>
-          <label>
-            <span>${escapeHtml(this._t("color"))}</span>
-            <select data-form="color">
-              <option value="">(${escapeHtml(colorName(this._lang(), cfg.default_color))})</option>
-              ${COLOR_CHOICES.map(
-                (c) => `<option value="${c}" ${c === (tile.color || "") ? "selected" : ""}>${escapeHtml(colorName(this._lang(), c))}</option>`
-              ).join("")}
-            </select>
-          </label>
-        </div>
+        <label>
+          <span>${escapeHtml(this._t("name_required"))}</span>
+          <input type="text" class="isl-input" data-form="name" value="${escapeAttr(tile.name)}" placeholder="${escapeAttr(this._t("qa_name_ph"))}" />
+        </label>
+        <label>
+          <span>${escapeHtml(this._t("icon"))}</span>
+          <ha-icon-picker data-form="icon"></ha-icon-picker>
+        </label>
+        <label>
+          <span>${escapeHtml(this._t("color"))}</span>
+          <select class="isl-input" data-form="color">
+            <option value="">(${escapeHtml(colorName(this._lang(), cfg.default_color))})</option>
+            ${COLOR_CHOICES.map(
+              (c) => `<option value="${c}" ${c === (tile.color || "") ? "selected" : ""}>${escapeHtml(colorName(this._lang(), c))}</option>`
+            ).join("")}
+          </select>
+        </label>
         <div class="isl-form-actions">
-          ${!isNew ? `<button class="isl-btn danger" data-form-action="delete">${escapeHtml(this._t("remove_label"))}</button>` : ""}
-          <span class="spacer"></span>
           <button class="isl-btn" data-form-action="cancel">${escapeHtml(this._t("cancel"))}</button>
           <button class="isl-btn primary" data-form-action="save">${escapeHtml(this._t(isNew ? "add" : "save"))}</button>
         </div>
@@ -2323,12 +2312,6 @@ class IntelligentShoppingListQuickAddCard extends IslBoardCard {
       this._form = null;
       this._renderBoard();
     });
-    const del = root.querySelector('[data-form-action="delete"]');
-    if (del) {
-      del.addEventListener("click", () => {
-        if (this._form && this._form !== "new") this._deleteTile(this._form);
-      });
-    }
     root.querySelector('[data-form="name"]').focus();
   }
 }
@@ -2357,6 +2340,7 @@ class IntelligentShoppingListRecipesCard extends IslBoardCard {
   get _tiles() { return "recipes"; }
   get _type() { return "recipe"; }
   get _texts() { return { edit: "edit_recipe", remove: "delete_recipe", create: "new_recipe" }; }
+  get _removeIcon() { return "mdi:delete-outline"; }
 
   _tileBody({ name, ingredients = [] }) {
     const n = ingredients.length;
@@ -2412,35 +2396,31 @@ class IntelligentShoppingListRecipesCard extends IslBoardCard {
       : (this._snap.recipes.find((r) => r.uid === this._form) || { name: "", icon: "", color: "", ingredients: [] });
     return `
       <div class="isl-form">
-        <div class="isl-form-row">
-          <label>
-            <span>${escapeHtml(this._t("name_required"))}</span>
-            <input type="text" data-form="name" value="${escapeAttr(recipe.name)}" placeholder="${escapeAttr(this._t("rc_name_ph"))}" />
-          </label>
+        <label>
+          <span>${escapeHtml(this._t("name_required"))}</span>
+          <input type="text" class="isl-input" data-form="name" value="${escapeAttr(recipe.name)}" placeholder="${escapeAttr(this._t("rc_name_ph"))}" />
+        </label>
+        <label>
+          <span>${escapeHtml(this._t("icon"))}</span>
+          <ha-icon-picker data-form="icon"></ha-icon-picker>
+        </label>
+        <label>
+          <span>${escapeHtml(this._t("color"))}</span>
+          <select class="isl-input" data-form="color">
+            <option value="">(${escapeHtml(colorName(this._lang(), cfg.default_color))})</option>
+            ${COLOR_CHOICES.map(
+              (c) => `<option value="${c}" ${c === (recipe.color || "") ? "selected" : ""}>${escapeHtml(colorName(this._lang(), c))}</option>`
+            ).join("")}
+          </select>
+        </label>
+        <div class="isl-form-field">
+          <span class="isl-form-label">${escapeHtml(this._t("ingredients_label"))}</span>
+          ${addLineHtml({
+            placeholder: this._t("ingredients_ph"), label: this._t("add"), icon: "mdi:plus",
+          })}
         </div>
-        <div class="isl-form-row">
-          <label>
-            <span>${escapeHtml(this._t("icon"))}</span>
-            <ha-icon-picker data-form="icon"></ha-icon-picker>
-          </label>
-          <label>
-            <span>${escapeHtml(this._t("color"))}</span>
-            <select data-form="color">
-              <option value="">(${escapeHtml(colorName(this._lang(), cfg.default_color))})</option>
-              ${COLOR_CHOICES.map(
-                (c) => `<option value="${c}" ${c === (recipe.color || "") ? "selected" : ""}>${escapeHtml(colorName(this._lang(), c))}</option>`
-              ).join("")}
-            </select>
-          </label>
-        </div>
-        <span class="isl-form-label">${escapeHtml(this._t("ingredients_label"))}</span>
-        ${addLineHtml({
-          placeholder: this._t("ingredients_ph"), label: this._t("add"), icon: "mdi:plus",
-        })}
         <div class="isl-list" data-isl="ingredients"></div>
         <div class="isl-form-actions">
-          ${!isNew ? `<button class="isl-btn danger" data-form-action="delete">${escapeHtml(this._t("delete_recipe"))}</button>` : ""}
-          <span class="spacer"></span>
           <button class="isl-btn" data-form-action="cancel">${escapeHtml(this._t("cancel"))}</button>
           <button class="isl-btn primary" data-form-action="save">${escapeHtml(this._t(isNew ? "create" : "save"))}</button>
         </div>
@@ -2477,12 +2457,6 @@ class IntelligentShoppingListRecipesCard extends IslBoardCard {
       this._form = null;
       this._renderBoard();
     });
-    const del = root.querySelector('[data-form-action="delete"]');
-    if (del) {
-      del.addEventListener("click", () => {
-        if (this._form && this._form !== "new") this._deleteTile(this._form);
-      });
-    }
     root.querySelector('[data-form="name"]').focus();
   }
 
