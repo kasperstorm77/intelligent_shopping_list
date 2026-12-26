@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.10.0
 
 - **Themes.** Each card has a new option *Theme*, with the eight themes of the
   Family Sharing app: Clear, Sky, Lagoon, Meadow, Honey, Apricot, Berry and
