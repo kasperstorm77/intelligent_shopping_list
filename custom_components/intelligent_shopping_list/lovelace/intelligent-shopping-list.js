@@ -59,6 +59,77 @@ const COLOR_CHOICES = [
   "black", "white", "disabled",
 ];
 
+/**
+ * The themes of the Family Sharing app, for a card's `theme`. The same words
+ * and colours as there; "home_assistant" keeps those of the dashboard's theme.
+ * Each has light and dark: `THEME_ROLES`' colours, in that order.
+ */
+const THEME_ROLES = {
+  // --ha-color-form-…: Home Assistant's icon picker in the form
+  card: ["--card-background-color", "--ha-card-background", "--ha-color-form-background"],
+  raised: ["--isl-raised", "--ha-color-form-background-hover"], // the menu
+  field: ["--secondary-background-color"],
+  line: ["--divider-color", "--ha-card-border-color"],
+  text: ["--primary-text-color"],
+  text2: ["--secondary-text-color"],
+  tint: ["--primary-color"], // words and signs to press, focus
+  fill: ["--isl-fill"], // the plus and "Save", with `onfill` on it
+  onfill: ["--isl-on-fill"],
+  green: ["--success-color"],
+  red: ["--error-color"],
+};
+const LIGHT_GROUND = "#FFFFFF #FFFFFF #F1F1F1 #DBDBDB #111114";
+const THEMES = {
+  clear: {
+    light: `${LIGHT_GROUND} #68686C #1B62D9 #1E6EF4 #FFFFFF #007A2C #CF1328`,
+    dark: "#1C1C1E #2C2C2E #333334 #3C3C3E #FFFFFF #AEAEB2 #5CB8FF #0077D1 #FFFFFF #4AD968 #FF666A",
+  },
+  sky: {
+    light: `${LIGHT_GROUND} #616165 #006990 #007EAE #FFFFFF #007029 #C11125`,
+    dark: "#16374F #1E425C #2D4B61 #375368 #FFFFFF #C4C4C7 #6DD9FF #3CD3FE #111114 #5CDD77 #FFB0B2",
+  },
+  lagoon: {
+    light: `${LIGHT_GROUND} #646468 #006F83 #008198 #FFFFFF #00762B #C81227`,
+    dark: "#1B2528 #2A3437 #323B3E #3B4446 #FFFFFF #AEAEB2 #3BDDEC #00D2E0 #111114 #4AD968 #FF8D90",
+  },
+  meadow: {
+    light: `${LIGHT_GROUND} #666669 #00772C #008832 #FFFFFF #00772C #CB1227`,
+    dark: "#1D2521 #2C3430 #343B37 #3D4440 #FFFFFF #AEAEB2 #4AD968 #30D158 #111114 #4AD968 #FF888C",
+  },
+  honey: {
+    light: `${LIGHT_GROUND} #68686C #8F5E00 #FFCC00 #111114 #007A2C #CF1328`,
+    dark: "#27251C #37342C #3D3B33 #45443C #FFFFFF #B7B7BA #FEDF43 #FFD600 #111114 #4AD968 #FF9DA0",
+  },
+  apricot: {
+    light: `${LIGHT_GROUND} #646468 #AB4800 #C55300 #FFFFFF #00762B #CB1227`,
+    dark: "#27221F #37312E #3D3835 #45413E #FFFFFF #AEAEB2 #FFA056 #FF9230 #111114 #4AD968 #FF8487",
+  },
+  berry: {
+    light: `${LIGHT_GROUND} #5F5F63 #BD0F3F #E7124D #FFFFFF #006F28 #BD1124`,
+    dark: "#271D21 #372D30 #3D3437 #453D40 #FFFFFF #AEAEB2 #FF8AC4 #DB2F52 #FFFFFF #4AD968 #FF676B",
+  },
+  plum: {
+    light: `${LIGHT_GROUND} #5F5F63 #9B29AB #B02FC2 #FFFFFF #006F28 #BF1125`,
+    dark: "#261D29 #352C38 #3C343E #443D47 #FFFFFF #AEAEB2 #EA8DFF #BF2DD3 #FFFFFF #4AD968 #FF696D",
+  },
+};
+const DEFAULT_THEME = "clear";
+const THEME_CHOICES = [...Object.keys(THEMES), "home_assistant"];
+
+/** Give a card its theme's colours; rows, form and menu inherit them. */
+const applyTheme = (el, theme, dark) => {
+  const mode = dark ? "dark" : "light";
+  const name = THEME_CHOICES.includes(theme) ? theme : DEFAULT_THEME;
+  if (el._islTheme === `${name} ${mode}`) return;
+  el._islTheme = `${name} ${mode}`;
+  const colors = THEMES[name]?.[mode].split(" ");
+  Object.values(THEME_ROLES).forEach((variables, i) => variables.forEach((variable) => {
+    if (colors) el.style.setProperty(variable, colors[i]);
+    else el.style.removeProperty(variable);
+  }));
+  el.style.colorScheme = colors ? mode : ""; // the browser's own list of a select
+};
+
 const DISPLAY_ORDERS = ["manual", "alpha_asc", "alpha_desc", "none"];
 const LANGUAGES = ["auto", "da", "en"];
 
@@ -169,6 +240,7 @@ const I18N = {
     lang_da: "Dansk",
     lang_en: "English",
     ed_sec_display: "Visning",
+    ed_theme: "Tema",
     ed_sec_texts: "Tekster og sprog",
     ed_sec_icons: "Ikoner og farver",
     ed_texts_help: "Tomme felter bruger standardteksten.",
@@ -208,6 +280,16 @@ const I18N = {
     picker_quick_add_desc: "Felter, der tilføjer en vare til listen med ét tryk.",
     picker_recipes_name: "Intelligent Shopping List – opskrifter",
     picker_recipes_desc: "Felter, der tilføjer alle ingredienser i en opskrift på én gang.",
+    // themes, as in the Family Sharing app
+    theme_clear: "Klar",
+    theme_sky: "Himmel",
+    theme_lagoon: "Lagune",
+    theme_meadow: "Eng",
+    theme_honey: "Honning",
+    theme_apricot: "Abrikos",
+    theme_berry: "Bær",
+    theme_plum: "Blomme",
+    theme_home_assistant: "Som Home Assistant",
     // colours (Home Assistant's own names for them)
     "color_primary": "Primær",
     "color_accent": "Accent",
@@ -327,6 +409,7 @@ const I18N = {
     lang_da: "Dansk",
     lang_en: "English",
     ed_sec_display: "Display",
+    ed_theme: "Theme",
     ed_sec_texts: "Texts and language",
     ed_sec_icons: "Icons and colours",
     ed_texts_help: "Empty fields use the default text.",
@@ -366,6 +449,16 @@ const I18N = {
     picker_quick_add_desc: "Tiles that add an item to the list with one tap.",
     picker_recipes_name: "Intelligent Shopping List – recipes",
     picker_recipes_desc: "Tiles that add all the ingredients of a recipe at once.",
+    // themes, as in the Family Sharing app
+    theme_clear: "Clear",
+    theme_sky: "Sky",
+    theme_lagoon: "Lagoon",
+    theme_meadow: "Meadow",
+    theme_honey: "Honey",
+    theme_apricot: "Apricot",
+    theme_berry: "Berry",
+    theme_plum: "Plum",
+    theme_home_assistant: "As Home Assistant",
     // colours (Home Assistant's own names for them)
     "color_primary": "Primary",
     "color_accent": "Accent",
@@ -721,7 +814,12 @@ class IslBaseCard extends HTMLElement {
       throw new Error(tr(pickLang(config.language) || hassLang(this._hass), "err_no_list"));
     }
     this._config = this._normalizeConfig({ ...config, list_id: listId });
+    this._applyTheme();
     this._render();
+  }
+
+  _applyTheme() {
+    if (this._hass) applyTheme(this, this._config.theme, this._hass.themes?.darkMode);
   }
 
   _normalizeConfig(config) {
@@ -731,6 +829,7 @@ class IslBaseCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (!this._config) return;
+    this._applyTheme();
     if (this._config.list_id !== this._lastListId) {
       this._lastListId = this._config.list_id;
       this._subscribe();
@@ -1335,6 +1434,7 @@ const SHARED_STYLES = `
   .isl-card-root { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
   .isl-card-root, .isl-menu {
     font-size: var(--ha-font-size-m, 14px); line-height: calc(20 / 14);
+    color: var(--primary-text-color);
   }
   .isl-note, .isl-tile-sub, .isl-form label > span, .isl-form-label {
     font-size: var(--ha-font-size-s, 12px); line-height: calc(16 / 12); font-weight: 400;
@@ -1374,10 +1474,12 @@ const SHARED_STYLES = `
     font: inherit; font-weight: 400; outline: none;
   }
   select.isl-input { padding: 0 8px; } /* browsers add 4 of their own */
+  .isl-input::placeholder { color: var(--secondary-text-color); opacity: 1; }
   .isl-input:focus { border-color: var(--primary-color); }
   .isl-add-row { display: flex; gap: 8px; }
   .isl-add-btn {
-    background: var(--primary-color); color: var(--text-primary-color, #fff);
+    background: var(--isl-fill, var(--primary-color));
+    color: var(--isl-on-fill, var(--text-primary-color, #fff));
     border: none; border-radius: 8px; width: 44px; min-height: 44px; padding: 0;
     flex: none; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
@@ -1481,9 +1583,10 @@ const SHARED_STYLES = `
   .isl-menu > div {
     position: absolute; min-width: 190px; max-width: calc(100vw - 16px);
     box-sizing: border-box; padding: 4px 0; overflow: hidden;
-    /* The theme's card colour, but never see-through. */
-    background: linear-gradient(var(--card-background-color), var(--card-background-color)),
-      var(--primary-background-color, #fff);
+    /* Without a theme of ours: the card's colour, but never see-through. */
+    background: var(--isl-raised,
+      linear-gradient(var(--card-background-color), var(--card-background-color)),
+      var(--primary-background-color, #fff));
     border: 1px solid var(--divider-color); border-radius: 12px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   }
@@ -1570,9 +1673,9 @@ const TILE_BOARD_STYLES = `
   }
   .isl-btn:hover { background: var(--secondary-background-color); }
   .isl-btn.primary {
-    background: var(--primary-color);
-    color: var(--text-primary-color, #fff);
-    border-color: var(--primary-color);
+    background: var(--isl-fill, var(--primary-color));
+    color: var(--isl-on-fill, var(--text-primary-color, #fff));
+    border-color: transparent;
   }
   .isl-btn:focus-visible, .isl-add-btn:focus-visible {
     outline: 2px solid var(--primary-color); outline-offset: 2px;
@@ -1585,6 +1688,7 @@ const TILE_BOARD_STYLES = `
 
 const LIST_DEFAULTS = {
   list_id: "",
+  theme: DEFAULT_THEME,
   title: "",
   display_order: "manual",
   show_count: true,
@@ -2204,6 +2308,7 @@ class IslBoardCard extends IslBaseCard {
 
 const QUICK_ADD_DEFAULTS = {
   list_id: "",
+  theme: DEFAULT_THEME,
   language: "auto",
   heading: "",
   heading_icon: "mdi:pin",
@@ -2322,6 +2427,7 @@ class IntelligentShoppingListQuickAddCard extends IslBoardCard {
 
 const RECIPES_DEFAULTS = {
   list_id: "",
+  theme: DEFAULT_THEME,
   language: "auto",
   heading: "",
   heading_icon: "mdi:chef-hat",
@@ -2613,6 +2719,11 @@ class IslBaseEditor extends HTMLElement {
     return this._fSelect(name, COLOR_CHOICES.map((c) => ({ value: c, label: colorName(this._lang(), c) })));
   }
 
+  _fTheme() {
+    return this._fSelect("theme",
+      THEME_CHOICES.map((c) => ({ value: c, label: this._t(`theme_${c}`) })));
+  }
+
   _fLanguage() {
     return this._fSelect("language",
       LANGUAGES.map((l) => ({ value: l, label: this._t(`lang_${l}`) })));
@@ -2726,6 +2837,7 @@ class IntelligentShoppingListEditor extends IslBaseEditor {
       this._fList(),
       { ...this._fText("title"), default: listName(this._cardLang(), list?.name) },
       this._group("ed_sec_display", "mdi:eye-outline", [
+        this._fTheme(),
         this._fSelect("display_order",
           DISPLAY_ORDERS.map((o) => ({ value: o, label: this._t(`order_${o}`) }))),
         this._fBool("show_count"),
@@ -2775,6 +2887,7 @@ class IslTileBoardEditor extends IslBaseEditor {
     return [
       this._fList(),
       this._group("ed_sec_display", "mdi:eye-outline", [
+        this._fTheme(),
         { name: "columns", selector: { number: { min: 1, max: 6, mode: "slider" } } },
         this._fBool("allow_edit"),
         ...this._extraToggles(),

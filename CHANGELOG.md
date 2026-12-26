@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Themes.** Each card has a new option *Theme*, with the eight themes of the
+  Family Sharing app: Clear, Sky, Lagoon, Meadow, Honey, Apricot, Berry and
+  Plum, light or dark as Home Assistant. **The cards you already have become
+  *Clear* after the update.** To get your dashboard's own colours back, choose
+  *As Home Assistant* in the card's settings.
 - **One size and one look for each kind of control**, on all three cards, in the
   menu and in the form: fields and buttons are 44 high, rows 48. Texts have
   three sizes, Home Assistant's own, so they follow your theme.

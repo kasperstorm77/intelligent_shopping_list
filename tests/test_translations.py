@@ -57,7 +57,7 @@ def test_languages_match(texts) -> None:
 
 
 def test_card_only_uses_texts_that_exist() -> None:
-    code = CARD.split("\n};\n", 1)[1]
+    code = CARD.split("const I18N = {", 1)[1].split("\n};\n", 1)[1]
     known = card_texts("en")
     used = set(re.findall(r'(?:_t|_group)\(\s*"(\w+)"', code))
     fields = re.findall(r'_f(?:Text|Icon|Bool|Color|Select)\("(\w+)"', code)
@@ -68,6 +68,24 @@ def test_card_only_uses_texts_that_exist() -> None:
     assert len(used) > 80
     # The list field is labelled "List", not after its option name.
     assert used - known.keys() == {"ed_list_id"}
+
+
+def test_every_theme_is_whole() -> None:
+    """A name in both languages, and a colour for every role, light and dark."""
+    block = re.search(r"const THEMES = \{\n(.*?)\n\};", CARD, re.S)[1]
+    ground = re.search(r'LIGHT_GROUND = "(.*?)"', CARD)[1]
+    roles = re.search(r"THEME_ROLES = \{\n(.*?)\n\};", CARD, re.S)[1]
+    names = re.findall(r"^  (\w+): \{$", block, re.M)
+    assert len(names) == 8 and names[0] == "clear"
+    modes = re.findall(r'(?:light|dark): [`"](.*?)[`"]', block)
+    assert len(modes) == 16
+    for mode in modes:
+        colors = mode.replace("${LIGHT_GROUND}", ground).split(" ")
+        assert len(colors) == roles.count("[")
+        assert all(re.fullmatch(r"#[0-9A-F]{6}", c) for c in colors)
+    for lang in ("en", "da"):
+        keys = {k for k in card_texts(lang) if k.startswith("theme_")}
+        assert keys == {f"theme_{n}" for n in [*names, "home_assistant"]}
 
 
 def test_ai_errors_have_a_text() -> None:

@@ -115,6 +115,7 @@ undo and, if it is [set up](#openrouter-ai-optional), AI sort.
 | Option | Default | |
 | --- | --- | --- |
 | `list_id` | — | **Required.** The list to show. |
+| `theme` | `clear` | The card's colours, light or dark as Home Assistant: `clear`, `sky`, `lagoon`, `meadow`, `honey`, `apricot`, `berry`, `plum`, or `home_assistant` for those of your own theme. |
 | `title` | the list's name | The name at the top. |
 | `language` | `auto` | `auto`, `da` or `en`. `auto` follows the list's language, then the viewer's Home Assistant language. |
 | `display_order` | `manual` | `manual` (drag to reorder), `none` (stored order), `alpha_asc`, `alpha_desc`. |
@@ -141,6 +142,7 @@ shows it.
 | --- | --- | --- |
 | `list_id` | — | **Required.** |
 | `language` | `auto` | As above. |
+| `theme` | `clear` | As above. |
 | `heading`, `heading_icon` | translated, `mdi:pin` | |
 | `columns` | `3` | 1–6. |
 | `default_icon`, `default_color` | `mdi:basket-plus`, `primary` | For tiles without their own. |
