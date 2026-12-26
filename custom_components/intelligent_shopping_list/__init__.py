@@ -245,6 +245,7 @@ class ListManager:
         rev = self.next_rev()
         for item in self.items:
             item.setdefault("uid", uuid.uuid4().hex)
+            item.setdefault("rev", rev)  # one that 3.9.0 to 3.10.0 lost
         if not known:
             self.removed = {}
             self.removed_from = rev
@@ -260,7 +261,8 @@ class ListManager:
         rev = self.next_rev()
         now = self._state()
         for item in self.items:
-            if self._seen.get(item["uid"]) != now[item["uid"]]:
+            # `replace` makes an item anew, also when its text stays as it was.
+            if "rev" not in item or self._seen.get(item["uid"]) != now[item["uid"]]:
                 item["rev"] = rev
             self.removed.pop(item["uid"], None)
         for uid, (_, status) in self._seen.items():

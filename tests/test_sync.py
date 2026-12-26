@@ -68,6 +68,27 @@ async def test_an_item_has_a_rev_for_its_text_and_status(hass, make_list, ws) ->
     assert (await ws("add_or_increment", summary="b", **L))["result"]["rev"] > b["rev"]
 
 
+async def test_an_item_keeps_a_rev_when_its_row_is_shortened_to_its_own_text(
+    hass, make_list, ws
+) -> None:
+    entry = await make_list()
+    a, b = [(await ws("add", summary=s, **L))["result"] for s in ("3 l milk", "milk")]
+    await ws("replace", uids=[a["uid"], b["uid"]], summary="3 l milk", **L)
+    (item,) = stored(hass)["items"]
+    assert item["rev"] > b["rev"]
+    done = await ws("update", uid=a["uid"], status="completed", if_rev=item["rev"], **L)
+    assert done["result"]["rev"] > item["rev"]
+
+    # A version before 3.10.1 left such an item without one in the file.
+    data = stored(hass)
+    del data["items"][0]["rev"]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    path(hass).write_text(json.dumps(data))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert (await ws("update", uid=a["uid"], status="needs_action", **L))["result"]["rev"]
+
+
 async def test_nothing_happens_to_a_newer_version(hass, make_list, ws) -> None:
     await make_list()
     item = (await ws("add", summary="milk", **L))["result"]
