@@ -64,7 +64,7 @@ STORAGE_PATH_TEMPLATE = ".storage/intelligent_shopping_list.{key}.json"
 CARD_STATIC_URL_BASE = f"/{DOMAIN}_static"
 CARD_FILENAME = "intelligent-shopping-list.js"
 CARD_RESOURCE_URL = f"{CARD_STATIC_URL_BASE}/{CARD_FILENAME}"
-CARD_VERSION = "3.10.0"
+CARD_VERSION = "3.10.1"
 
 # ---------------------------------------------------------------------------
 # OpenRouter "AI sort"

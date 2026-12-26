@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.10.1
+
+- **Repaired:** when you shortened a row of several items to what its first item
+  already said, such as "3 l milk + milk" to "3 l milk", that item could no
+  longer be ticked, changed or removed on the card, and the Family Sharing app
+  stopped syncing the list. Items that are stuck this way work again after the
+  update.
+
 ## 3.10.0
 
 - **Themes.** Each card has a new option *Theme*, with the eight themes of the
