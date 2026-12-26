@@ -254,14 +254,21 @@ async def add_completed(ws, *texts: str) -> None:
         await ws("update", uid=uid, status="completed", **L)
 
 
-async def test_completed_items_go_every_night_by_default(at_noon, hass, make_list, ws, freezer) -> None:
-    await make_list()
+async def test_completed_items_go_every_five_days_by_default(at_noon, hass, make_list, ws, freezer) -> None:
+    entry = await make_list()
     await add_completed(ws, "Milk", "Eggs")
     await ws("add", summary="Bread", **L)
     assert names(hass) == ["Milk", "Eggs", "Bread"]
+    await nights(hass, freezer, 4)
+    assert names(hass) == ["Milk", "Eggs", "Bread"]
     await nights(hass, freezer, 1)
     assert names(hass) == ["Bread"]
-    await add_completed(ws, "Butter")
+    # The WebSocket connection does not outlive the jump in time.
+    manager = entry.runtime_data.manager
+    butter = await manager.add_item("Butter")
+    await manager.update_item(butter["uid"], status="completed")
+    await nights(hass, freezer, 4)
+    assert names(hass) == ["Bread", "Butter"]
     await nights(hass, freezer, 1)
     assert names(hass) == ["Bread"]
 
@@ -281,7 +288,7 @@ async def test_automatic_clearing_can_be_turned_off(hass, make_list, ws, freezer
     entry = await make_list()
     form = await hass.config_entries.options.async_init(entry.entry_id)
     defaults = {str(k): k.default() for k in form["data_schema"].schema}
-    assert (defaults["auto_clear"], defaults["auto_clear_days"]) == (True, 1)
+    assert (defaults["auto_clear"], defaults["auto_clear_days"]) == (True, 5)
     await hass.config_entries.options.async_configure(
         form["flow_id"], {**defaults, "auto_clear": False, "auto_clear_days": 7.0}
     )

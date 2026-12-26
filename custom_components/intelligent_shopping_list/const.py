@@ -43,7 +43,7 @@ MAX_COMPLETED_LIMIT = 100
 # Completed items are cleared by themselves, at night so that nothing goes
 # while someone is shopping.
 DEFAULT_AUTO_CLEAR = True
-DEFAULT_AUTO_CLEAR_DAYS = 1
+DEFAULT_AUTO_CLEAR_DAYS = 5
 MIN_AUTO_CLEAR_DAYS = 1
 MAX_AUTO_CLEAR_DAYS = 365
 # How long a list remembers what was removed, for devices that sync with it.
@@ -64,7 +64,7 @@ STORAGE_PATH_TEMPLATE = ".storage/intelligent_shopping_list.{key}.json"
 CARD_STATIC_URL_BASE = f"/{DOMAIN}_static"
 CARD_FILENAME = "intelligent-shopping-list.js"
 CARD_RESOURCE_URL = f"{CARD_STATIC_URL_BASE}/{CARD_FILENAME}"
-CARD_VERSION = "3.9.0"
+CARD_VERSION = "3.9.1"
 
 # ---------------------------------------------------------------------------
 # OpenRouter "AI sort"

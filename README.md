@@ -9,7 +9,7 @@ optional AI sorting puts the list in the order you walk through the shop.
 ![The list card with undo and AI sort, the usual items and the recipes](https://raw.githubusercontent.com/kasperstorm77/intelligent_shopping_list/main/images/cards.png)
 
 - **Lists**: as many as you like. Tap an item when it is in the basket,
-  drag to reorder, and clear the basket, or let it clear itself every night.
+  drag to reorder, and clear the basket, or let it clear itself every few days.
 - **Amounts add up**: `5 dl milk` and `1 l milk` are one row,
   1.5 l milk. Edit it to change the total. Large amounts
   show in litres or kilos.
@@ -73,7 +73,7 @@ special characters, becomes the **list ID** (`Weekly shop` →
 | Ticked items before “Show more” | 5 | The rest unfold with a tap (1–100). |
 | Undo history | 10 | How many actions the undo button can revert (1–50). Kept in memory; a restart clears it. |
 | Clear completed items automatically | on | Removes everything that is checked off, at 4 in the morning. The first time is after the number of days below. |
-| Days between clearings | 1 | 1 clears every night, 7 once a week (1–365). |
+| Days between clearings | 5 | 1 clears every night, 7 once a week (1–365). |
 | Auto-register the Lovelace card resource | on | Turn off if you manage dashboard resources yourself; then add `/intelligent_shopping_list_static/intelligent-shopping-list.js` as a JavaScript module. |
 
 ### OpenRouter AI (optional)

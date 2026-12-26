@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## 3.9.1
 
 - **Ticked items are hidden by default.** This also applies to lists where you
   have never saved the list's settings. Turn on *Show ticked items* there (the
   cogwheel) to see them last on the list, under *In the basket*. Undo brings
   back an item ticked by mistake.
+- **Ticked items are cleared every 5 days by default**, no longer every night.
+  This also applies to lists where you have never saved the list's settings; a
+  number you have saved stays. Change it under *Days between clearings*.
 - The list settings now say "Show ticked items" and "Ticked items before “Show
   more”", because a ticked item may already be bought.
 
