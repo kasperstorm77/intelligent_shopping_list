@@ -66,8 +66,8 @@
         "description": "Liste-ID: {list_id}",
         "data": {
           "language": "Kortenes sprog",
-          "show_completed": "Vis varer i kurven",
-          "completed_limit": "Varer i kurven før \"Vis flere\"",
+          "show_completed": "Vis afkrydsede varer",
+          "completed_limit": "Afkrydsede varer før “Vis flere”",
           "undo_limit": "Fortryd-historik",
           "auto_clear": "Tøm gennemførte automatisk",
           "auto_clear_days": "Dage mellem tømninger",
@@ -75,8 +75,8 @@
         },
         "data_description": {
           "language": "Sproget på kortenes tekster for denne liste. Automatisk bruger hver brugers Home Assistant-sprog. Et kort kan vælge sit eget.",
-          "show_completed": "Varer, der er krydset af, står sidst på listen, de seneste først. Gælder alle kort med denne liste, på alle dashboards.",
-          "completed_limit": "Resten foldes ud med et tryk. Bruges ikke, når varer i kurven er skjult.",
+          "show_completed": "Afkrydsede varer står sidst på listen, de seneste først. Gælder alle kort med denne liste, på alle dashboards.",
+          "completed_limit": "Resten foldes ud med et tryk. Bruges ikke, når afkrydsede varer er skjult.",
           "undo_limit": "Hvor mange handlinger fortryd-knappen kan rulle tilbage (afkrydsninger, omdøbninger, hurtig-tilføj, opskrifter). Holdes i hukommelsen; en genstart rydder den.",
           "auto_clear": "Fjerner alt, der er krydset af, klokken 4 om natten. Første gang er efter antallet af dage herunder.",
           "auto_clear_days": "1 tømmer hver nat, 7 en gang om ugen. Bruges ikke, når automatisk tømning er slået fra.",

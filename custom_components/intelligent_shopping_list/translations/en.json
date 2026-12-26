@@ -66,8 +66,8 @@
         "description": "List ID: {list_id}",
         "data": {
           "language": "Card language",
-          "show_completed": "Show items in the basket",
-          "completed_limit": "Items in the basket before \"Show more\"",
+          "show_completed": "Show ticked items",
+          "completed_limit": "Ticked items before “Show more”",
           "undo_limit": "Undo history",
           "auto_clear": "Clear completed items automatically",
           "auto_clear_days": "Days between clearings",
@@ -75,8 +75,8 @@
         },
         "data_description": {
           "language": "Language of the cards' texts for this list. Automatic uses each viewer's Home Assistant language. A card can override it.",
-          "show_completed": "Checked-off items stand last on the list, the latest first. Applies to every card with this list, on all dashboards.",
-          "completed_limit": "The rest unfold with a tap. Not used while the items in the basket are hidden.",
+          "show_completed": "Ticked items stand last on the list, the latest first. Applies to every card with this list, on all dashboards.",
+          "completed_limit": "The rest unfold with a tap. Not used while ticked items are hidden.",
           "undo_limit": "How many actions the undo button can revert (check-offs, renames, quick-adds, recipe adds). Kept in memory; a restart clears it.",
           "auto_clear": "Removes everything that is checked off, at 4 in the morning. The first time is after the number of days below.",
           "auto_clear_days": "1 clears every night, 7 once a week. Not used while automatic clearing is off.",

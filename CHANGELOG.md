@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The list settings now say "Show ticked items" and "Ticked items before “Show
+  more”", because a ticked item may already be bought. Nothing else changes.
+
 ## 3.9.0
 
 - **A simpler list card.** Tap an item to tick it off. The three dots open a
