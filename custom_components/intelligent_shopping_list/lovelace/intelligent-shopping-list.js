@@ -20,7 +20,7 @@
  * translated default when set.
  */
 
-const CARD_VERSION = "3.10.1";
+const CARD_VERSION = "3.10.2";
 const WS_DOMAIN = "intelligent_shopping_list";
 
 const TYPE_LIST = "intelligent-shopping-list";
@@ -518,6 +518,10 @@ const hassLang = (hass) => {
 };
 
 /** A colour's translated name; other values (e.g. a hex code) as they are. */
+// Goes into the HTML as it is, so only a name from the list is used.
+const tileColor = (...colors) =>
+  colors.find((c) => COLOR_CHOICES.includes(c)) || "primary";
+
 const colorName = (lang, color) =>
   COLOR_CHOICES.includes(color) ? tr(lang, `color_${color}`) : color;
 
@@ -2260,7 +2264,7 @@ class IslBoardCard extends IslBaseCard {
     const t = (key) => this._t(key);
     const tileHtml = tiles.map((tile) => `
       <div class="isl-tile" role="button" tabindex="0" data-uid="${escapeAttr(tile.uid)}"
-        style="--isl-tile-color: var(--${tile.color || cfg.default_color}-color, var(--primary-color))"
+        style="--isl-tile-color: var(--${tileColor(tile.color, cfg.default_color)}-color, var(--primary-color))"
         title="${escapeAttr(this._tileHint(tile))}">
         <ha-icon icon="${escapeAttr(tile.icon || cfg.default_icon)}"></ha-icon>
         ${this._tileBody(tile)}

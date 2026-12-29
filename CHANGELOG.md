@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.10.2
+
+- **Security:** a usual item or recipe could be saved with any text as its
+  colour, and the card put that text into the page unchecked. Someone signed in
+  to your Home Assistant could use this to run a script in the browser of
+  everyone who opened the card. Home Assistant now only accepts the colours the
+  card offers, and the card ignores any other, also one saved earlier or set as
+  `default_color`.
+- **Your own dashboard resources are left alone.** The integration used to
+  remove every resource with the same file name as its cards. It now only
+  touches its own, and shows a message under *Repairs* if there is another copy.
+
 ## 3.10.1
 
 - **Repaired:** when you shortened a row of several items to what its first item

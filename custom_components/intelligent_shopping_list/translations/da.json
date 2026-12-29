@@ -180,5 +180,11 @@
     "load_failed": {
       "message": "Kunne ikke indlæse listen fra {path}: {error}"
     }
+  },
+  "issues": {
+    "card_copy": {
+      "title": "En anden kopi af indkøbslistens kort er indlæst",
+      "description": "Dine dashboard-ressourcer har også denne kopi af indkøbslistens kort: {urls}\n\nDen er ikke tilføjet af denne integration, som har kortene indbygget. Dine dashboards viser måske den anden kopi, som kan være forældet. Har du ikke brug for den, så fjern den under Indstillinger → Dashboards → ⋮ → Ressourcer. Beskeden forsvinder, næste gang Home Assistant starter."
+    }
   }
 }

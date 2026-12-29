@@ -1,19 +1,26 @@
 """Lists: the WebSocket API, undo, storage and the dashboard resource."""
 
 import json
+import re
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import InvalidData
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
+from custom_components import intelligent_shopping_list as integration
 from custom_components.intelligent_shopping_list.const import (
+    CARD_FILENAME,
     CARD_RESOURCE_URL,
     CARD_VERSION,
+    COLOR_CHOICES,
     DOMAIN,
+    ISSUE_CARD_COPY,
 )
 
 L = {"list_id": "groceries"}
@@ -356,6 +363,53 @@ async def test_resource_follows_the_lists(hass, make_list) -> None:
     assert len(urls()) == 1
     await hass.config_entries.async_remove(second.entry_id)
     assert urls() == []
+
+
+async def test_other_copies_of_the_card_are_left_alone(hass, make_list) -> None:
+    assert await async_setup_component(hass, "lovelace", {})
+    resources = hass.data["lovelace"].resources
+    await resources.async_get_info()
+    copy = "/local/intelligent-shopping-list.js?v=1"
+    item = await resources.async_create_item({"res_type": "module", "url": copy})
+    own = f"{CARD_RESOURCE_URL}?v={CARD_VERSION}"
+
+    def urls():
+        return [i["url"] for i in resources.async_items()]
+
+    entry = await make_list()
+    assert urls() == [copy, own]
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_CARD_COPY)
+    assert issue.translation_placeholders == {"urls": copy}
+
+    # Gone once the user has removed the copy.
+    await resources.async_delete_item(item["id"])
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert urls() == [own]
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_CARD_COPY) is None
+
+
+@pytest.mark.parametrize("kind", ["quick_add", "recipe"])
+async def test_only_colours_the_card_has(hass, make_list, ws, kind) -> None:
+    await make_list()
+    bad = 'red"><img src=x onerror=alert(1)>'
+    res = await ws(f"{kind}/create", name="Tea", color=bad, **L)
+    assert res["error"]["code"] == "invalid_format"
+    await ws(f"{kind}/create", name="Tea", color="red", **L)
+    key = {"quick_add": "quick_add", "recipe": "recipes"}[kind]
+    (tile,) = stored(hass)[key]
+    res = await ws(f"{kind}/update", uid=tile["uid"], color=bad, **L)
+    assert res["error"]["code"] == "invalid_format"
+    assert stored(hass)[key][0]["color"] == "red"
+    await ws(f"{kind}/update", uid=tile["uid"], color="", **L)
+    assert "color" not in stored(hass)[key][0]
+
+
+def test_the_card_has_the_same_colours() -> None:
+    card = Path(integration.__file__).parent / "lovelace" / CARD_FILENAME
+    code = card.read_text(encoding="utf-8")
+    block = re.search(r"const COLOR_CHOICES = \[(.*?)\];", code, re.S)[1]
+    assert re.findall(r'"([\w-]+)"', block) == COLOR_CHOICES
+    assert "var(--${tileColor(tile.color, cfg.default_color)}-color" in code
 
 
 async def test_unload(hass, make_list, ws) -> None:

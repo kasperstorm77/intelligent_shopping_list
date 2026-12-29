@@ -180,5 +180,11 @@
     "load_failed": {
       "message": "Could not load the list from {path}: {error}"
     }
+  },
+  "issues": {
+    "card_copy": {
+      "title": "Another copy of the shopping list cards is loaded",
+      "description": "Your dashboard resources also have this copy of the shopping list cards: {urls}\n\nIt was not added by this integration, which has the cards built in. Your dashboards may show the other copy, which can be out of date. If you do not need it, remove it under Settings → Dashboards → ⋮ → Resources. This message goes away the next time Home Assistant starts."
+    }
   }
 }

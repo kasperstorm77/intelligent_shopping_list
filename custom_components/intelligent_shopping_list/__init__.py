@@ -50,7 +50,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util, slugify
 
@@ -72,6 +72,7 @@ from .const import (
     CARD_RESOURCE_URL,
     CARD_STATIC_URL_BASE,
     CARD_VERSION,
+    COLOR_CHOICES,
     CONF_AI_API_KEY,
     CONF_AI_REMOVED_FROM,
     CONF_AI_LISTS,
@@ -94,6 +95,7 @@ from .const import (
     DEFAULT_SHOW_COMPLETED,
     DEFAULT_UNDO_LIMIT,
     DOMAIN,
+    ISSUE_CARD_COPY,
     LANGUAGES,
     MAX_UNDO_LIMIT,
     MIN_UNDO_LIMIT,
@@ -1447,6 +1449,9 @@ async def ws_undo(hass, connection, msg):
 
 # --- quick-add tiles ---
 
+# An empty one takes the colour away.
+TILE_COLOR = vol.In(["", *COLOR_CHOICES])
+
 
 @websocket_api.websocket_command(
     {
@@ -1454,7 +1459,7 @@ async def ws_undo(hass, connection, msg):
         vol.Required("list_id"): str,
         vol.Required("name"): str,
         vol.Optional("icon"): str,
-        vol.Optional("color"): str,
+        vol.Optional("color"): TILE_COLOR,
     }
 )
 @websocket_api.async_response
@@ -1479,7 +1484,7 @@ async def ws_quick_add_create(hass, connection, msg):
         vol.Required("uid"): str,
         vol.Optional("name"): str,
         vol.Optional("icon"): str,
-        vol.Optional("color"): str,
+        vol.Optional("color"): TILE_COLOR,
     }
 )
 @websocket_api.async_response
@@ -1543,7 +1548,7 @@ async def ws_quick_add_move(hass, connection, msg):
         vol.Required("list_id"): str,
         vol.Required("name"): str,
         vol.Optional("icon"): str,
-        vol.Optional("color"): str,
+        vol.Optional("color"): TILE_COLOR,
         vol.Optional("ingredients", default=list): [str],
     }
 )
@@ -1572,7 +1577,7 @@ async def ws_recipe_create(hass, connection, msg):
         vol.Required("uid"): str,
         vol.Optional("name"): str,
         vol.Optional("icon"): str,
-        vol.Optional("color"): str,
+        vol.Optional("color"): TILE_COLOR,
         vol.Optional("ingredients"): [str],
     }
 )
@@ -1912,6 +1917,7 @@ async def _async_register_card_resource(hass: HomeAssistant) -> None:
             if (resources := await _async_get_resources(hass)) is None:
                 return
             registered = False
+            copies = []
             for item in list(resources.async_items()):
                 url = item.get("url") or ""
                 base = url.split("?", 1)[0]
@@ -1922,19 +1928,31 @@ async def _async_register_card_resource(hass: HomeAssistant) -> None:
                         )
                     registered = True
                 elif base.endswith(f"/{CARD_FILENAME}"):
-                    # A copy from before the cards were bundled.
-                    await resources.async_delete_item(item["id"])
+                    copies.append(url)  # not ours, so only the user removes it
             if not registered:
                 await resources.async_create_item(
                     {"res_type": "module", "url": target_url}
                 )
                 _LOGGER.info("Registered the card resource %s", target_url)
+            if copies:
+                ir.async_create_issue(
+                    hass,
+                    DOMAIN,
+                    ISSUE_CARD_COPY,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=ISSUE_CARD_COPY,
+                    translation_placeholders={"urls": ", ".join(copies)},
+                )
+            else:
+                ir.async_delete_issue(hass, DOMAIN, ISSUE_CARD_COPY)
     except Exception:  # pragma: no cover
         _LOGGER.exception("Failed to auto-register Lovelace resource")
 
 
 async def _async_unregister_card_resource(hass: HomeAssistant) -> None:
     """Remove the dashboard resource when the last list is deleted."""
+    ir.async_delete_issue(hass, DOMAIN, ISSUE_CARD_COPY)
     try:
         async with _domain_data(hass)["resource_lock"]:
             if (resources := await _async_get_resources(hass)) is None:

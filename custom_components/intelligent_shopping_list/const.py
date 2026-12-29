@@ -57,6 +57,15 @@ AUTO_CLEAR_HOUR = 4
 CONFIG_ENTRY_VERSION = 1
 CONFIG_ENTRY_MINOR_VERSION = 2
 
+# The colours a tile can have: names of Home Assistant's own colour variables.
+# The same as COLOR_CHOICES in the card, which puts them in its HTML.
+COLOR_CHOICES = [
+    "primary", "accent", "red", "pink", "purple", "deep-purple", "indigo",
+    "blue", "light-blue", "cyan", "teal", "green", "light-green", "lime",
+    "yellow", "amber", "orange", "deep-orange", "brown", "grey", "blue-grey",
+    "black", "white", "disabled",
+]  # fmt: skip
+
 # Where each list's items are persisted (one JSON file per config entry).
 STORAGE_PATH_TEMPLATE = ".storage/intelligent_shopping_list.{key}.json"
 
@@ -64,7 +73,9 @@ STORAGE_PATH_TEMPLATE = ".storage/intelligent_shopping_list.{key}.json"
 CARD_STATIC_URL_BASE = f"/{DOMAIN}_static"
 CARD_FILENAME = "intelligent-shopping-list.js"
 CARD_RESOURCE_URL = f"{CARD_STATIC_URL_BASE}/{CARD_FILENAME}"
-CARD_VERSION = "3.10.1"
+# Repair issue: another copy of the card is among the dashboard resources.
+ISSUE_CARD_COPY = "card_copy"
+CARD_VERSION = "3.10.2"
 
 # ---------------------------------------------------------------------------
 # OpenRouter "AI sort"
