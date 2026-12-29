@@ -22,9 +22,8 @@ optional AI sorting puts the list in the order you walk through the shop.
   [OpenRouter](https://openrouter.ai), with your own API key.
 - **Cards included**: three dashboard cards in English and Danish, all set
   up in the visual editor.
-- **Phone app, coming soon for iPhone, iPad and Android**:
-  [Family Sharing](#family-sharing-app-coming-soon) will be able to use the same
-  lists.
+- **Phone app** (optional): [Family Sharing](#family-sharing-app) can use the
+  same lists. Everything else here works without it.
 
 The lists are stored locally and are separate from Home Assistant's own
 to-do lists.
@@ -32,12 +31,27 @@ to-do lists.
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
+You can install it today, in one of two ways. Both give you the same integration.
+
+**With the Marketplace** (HACS, built into Home Assistant): the easy way, and
+Home Assistant tells you when there is an update.
+
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=kasperstorm77&repository=intelligent_shopping_list&category=integration)
 
-Or by hand: **Settings → Marketplace → Add from link**, enter
-`kasperstorm77/intelligent_shopping_list` and install it. Without the
-Marketplace, copy `custom_components/intelligent_shopping_list` into your
-`config/custom_components/` folder and restart Home Assistant.
+1. Select the button above, or go to **Settings → Marketplace → Add from link**
+   and enter `kasperstorm77/intelligent_shopping_list`. It doesn't come up in the
+   Marketplace's own search yet, so use the link.
+2. Install it and restart Home Assistant.
+
+**By hand**, without the Marketplace:
+
+1. Download *Source code (zip)* from the
+   [latest release](https://github.com/kasperstorm77/intelligent_shopping_list/releases/latest)
+   and unpack it.
+2. Copy the folder `custom_components/intelligent_shopping_list` into the
+   `custom_components` folder of your Home Assistant configuration. Make that
+   folder if it isn't there.
+3. Restart Home Assistant. To update later, do the same with the new release.
 
 Needs Home Assistant 2026.11 or newer.
 <!-- ha-marketplace:exclude-end -->
@@ -223,14 +237,14 @@ translations (`translations/en.json`, `da.json`). To add a language, add an
 `I18N` block, a `translations/<lang>.json` file and the code to `LANGUAGES`
 in both `const.py` and the card.
 
-## Family Sharing app (coming soon)
+## Family Sharing app
 
-*Family Sharing* is a phone app that will be able to use your lists, so that a
-family can shop from their phones, also without a connection: changes sync when
-the phone is back. Version 1.4.0, the first that can use Home Assistant, is
-coming soon for iPhone, iPad and Android, in the App Store and Google Play. The
-version [in the App Store](https://apps.apple.com/app/id6762506598) today can't
-do it yet. [More about the app and Home Assistant](https://storm-ish.dk/family-sharing/#home-assistant).
+*Family Sharing* is a phone app that can use your lists, so that a family can
+shop from their phones, also without a connection: changes sync when the phone
+is back. It needs version 1.9.0 or newer of the app. On Android you can get that
+now by [joining the test](https://storm-ish.dk/family-sharing/). The version
+[in the App Store](https://apps.apple.com/app/id6762506598), 1.1.2, can't use
+Home Assistant yet. [More about the app and Home Assistant](https://storm-ish.dk/family-sharing/#home-assistant).
 
 The app is optional: the lists and cards work fully without it, and the app works without
 Home Assistant. Connected, they share the items, the shops with their
@@ -244,7 +258,7 @@ together they cover both the lists and the rest of what the family shares.
 
 ### A Home Assistant user for the app (optional)
 
-The app will sign in to Home Assistant once, and the family's devices share
+The app signs in to Home Assistant once, and the family's devices share
 that sign-in. It is the same one for the lists and, if you have it, for Family
 sharing relay. You can use a user you already have, but one just for the app is
 better: it needs no administrator rights, and you can remove it without locking
