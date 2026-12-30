@@ -38,9 +38,8 @@ Home Assistant tells you when there is an update.
 
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=kasperstorm77&repository=intelligent_shopping_list&category=integration)
 
-1. Select the button above, or go to **Settings → Marketplace → Add from link**
-   and enter `kasperstorm77/intelligent_shopping_list`. It doesn't come up in the
-   Marketplace's own search yet, so use the link.
+1. Select the button above, or go to **Settings → Marketplace** and search for
+   *Intelligent Shopping List*.
 2. Install it and restart Home Assistant.
 
 **By hand**, without the Marketplace:
@@ -241,10 +240,24 @@ in both `const.py` and the card.
 
 *Family Sharing* is a phone app that can use your lists, so that a family can
 shop from their phones, also without a connection: changes sync when the phone
-is back. It needs version 1.9.0 or newer of the app. On Android you can get that
-now by [joining the test](https://storm-ish.dk/family-sharing/). The version
-[in the App Store](https://apps.apple.com/app/id6762506598), 1.1.2, can't use
-Home Assistant yet. [More about the app and Home Assistant](https://storm-ish.dk/family-sharing/#home-assistant).
+is back. You need version 1.9.0 or newer of the app:
+
+- **Android** (7.0 or newer): now, in a free test that anyone can join. Use the
+  Google account on your phone:
+  1. [Join the tester group](https://groups.google.com/g/family-sharing-testers).
+     You are a member at once.
+  2. [Accept the test](https://play.google.com/apps/testing/dk.stormstyrken.familysharing).
+  3. [Install Family Sharing](https://play.google.com/store/apps/details?id=dk.stormstyrken.familysharing)
+     from Google Play. The page only opens for testers, and a search doesn't find it.
+
+  It can take some hours before Google lets a new member in, and the test is not
+  available in France. The developer can see the members' mail addresses; other
+  members can't. [More about the test](https://storm-ish.dk/family-sharing/privacy.html#android-test).
+- **iPhone and iPad**: not yet. The version
+  [in the App Store](https://apps.apple.com/app/id6762506598), 1.1.2, can't use
+  Home Assistant.
+
+[More about the app and Home Assistant](https://storm-ish.dk/family-sharing/#home-assistant).
 
 The app is optional: the lists and cards work fully without it, and the app works without
 Home Assistant. Connected, they share the items, the shops with their
