@@ -8,7 +8,7 @@ optional AI sorting puts the list in the order you walk through the shop.
 
 ![The list card with undo and AI sort, the usual items and the recipes](https://raw.githubusercontent.com/kasperstorm77/intelligent_shopping_list/main/images/cards.png)
 
-- **Lists**: as many as you like. Tap an item when it is in the basket,
+- **Lists**: as many as you like. Tap the circle when an item is in the basket,
   drag to reorder, and clear the basket, or let it clear itself every few days.
 - **Amounts add up**: `5 dl milk` and `1 l milk` are one row,
   1.5 l milk. Edit it to change the total. Large amounts
@@ -121,9 +121,12 @@ type: custom:intelligent-shopping-list
 list_id: weekly_shop
 ```
 
-Tap an item to tick it off, and again to put it back. The three dots open a
-menu to edit or remove it, and the handle moves it. The buttons at the top are
-undo and, if it is [set up](#openrouter-ai-optional), AI sort.
+Tap the circle to tick an item off; it leaves the list at once. Undo brings it
+back, and so does its circle under *In the basket*, if that is shown. Tap the
+text to change it, such as "3 cucumbers" to "4 cucumbers": Enter saves, Escape
+leaves it as it was. The three dots open a menu to edit or remove the item, and
+the handle moves it. The buttons at the top are undo and, if it is [set
+up](#openrouter-ai-optional), AI sort.
 
 | Option | Default | |
 | --- | --- | --- |

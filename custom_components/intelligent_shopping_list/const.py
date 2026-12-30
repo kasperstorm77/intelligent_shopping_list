@@ -75,7 +75,7 @@ CARD_FILENAME = "intelligent-shopping-list.js"
 CARD_RESOURCE_URL = f"{CARD_STATIC_URL_BASE}/{CARD_FILENAME}"
 # Repair issue: another copy of the card is among the dashboard resources.
 ISSUE_CARD_COPY = "card_copy"
-CARD_VERSION = "3.10.2"
+CARD_VERSION = "3.11.0"
 
 # ---------------------------------------------------------------------------
 # OpenRouter "AI sort"

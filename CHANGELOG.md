@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.11.0
+
+- **Only the circle ticks an item.** A tap on the text now changes it, right
+  there in the row. It used to tick the item too. The same in the basket, and a
+  tap on an ingredient of a recipe changes that.
+- **A ticked or removed item leaves the list at once**, without waiting for Home
+  Assistant. If it can't be saved, it comes back. What stands above it stays in
+  its place, also at the end of the page.
+- **Repaired:** while a text was being changed, the first tap on another item
+  only closed the text. Now that tap counts, and what was typed is saved.
+
 ## 3.10.2
 
 - **Security:** a usual item or recipe could be saved with any text as its
