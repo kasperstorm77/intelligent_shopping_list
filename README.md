@@ -215,7 +215,7 @@ OpenRouter AI, the list card shows **Sort with AI**. Pressing it:
 2. asks for a strict JSON answer of `{id, group}` pairs. The answer never
    contains item names, so the model can't rename, drop or invent items;
 3. stable-sorts the open items by their group's position. Items the model
-   marks `null`, leaves out, or puts in an unknown group go last, in their
+   marks `none`, leaves out, or puts in an unknown group go last, in their
    original order. Completed items keep their places;
 4. checks that the result holds exactly the same items before saving.
    Otherwise, and on any API error, the list is left untouched.
