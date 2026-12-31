@@ -65,7 +65,9 @@ _SORT_TIMEOUT = aiohttp.ClientTimeout(total=90)
 _APP_HEADERS = {"X-Title": "Intelligent Shopping List (Home Assistant)"}
 
 # Constrains the answer where the provider supports structured outputs.
-# Item names are never part of the answer, only ids + group names.
+# Item names are never part of the answer, only ids + group names. The group is
+# plain text, with _NO_GROUP for none: where it may also be null, one of
+# OpenRouter's providers sometimes answers null for every item.
 _RESPONSE_SCHEMA: dict[str, Any] = {
     "type": "json_schema",
     "json_schema": {
@@ -80,7 +82,7 @@ _RESPONSE_SCHEMA: dict[str, Any] = {
                         "type": "object",
                         "properties": {
                             "id": {"type": "integer"},
-                            "group": {"type": ["string", "null"]},
+                            "group": {"type": "string"},
                         },
                         "required": ["id", "group"],
                         "additionalProperties": False,
@@ -92,6 +94,10 @@ _RESPONSE_SCHEMA: dict[str, Any] = {
         },
     },
 }
+
+# Follows every instruction, as one a user has saved may still ask for null.
+# Without it some items that fit nowhere are put in a group at random.
+_NO_GROUP = 'Where no group fits, write "none" as the group, not null.'
 
 _NULLISH = {"", "null", "none", "nil", "n/a", "na", "unmatched", "unknown", "other", "-"}
 
@@ -532,8 +538,10 @@ def build_instruction(instruction: str, key: str, values: list[str]) -> str:
     joined = ", ".join(values)
     text = (instruction or DEFAULT_AI_INSTRUCTION).replace("{key}", key)
     if "{values}" in text:
-        return text.replace("{values}", joined)
-    return f"{text.rstrip()}\n\nGroups, in order (comma-separated):\n{joined}\n"
+        text = text.replace("{values}", joined)
+    else:
+        text = f"{text.rstrip()}\n\nGroups, in order (comma-separated):\n{joined}"
+    return f"{text.rstrip()}\n\n{_NO_GROUP}\n"
 
 
 async def async_classify(
@@ -574,20 +582,19 @@ async def async_classify(
         "temperature": 0,
         "max_tokens": 4096 + 40 * len(names),
     }
-    # Attempt 1: structured output + light reasoning. Attempt 2 (only if
-    # the provider rejects those parameters): plain request, parsed loosely.
-    attempts = [
-        {
-            **base_payload,
-            "response_format": _RESPONSE_SCHEMA,
-            "reasoning": {"effort": "low", "exclude": True},
-        },
-        base_payload,
-    ]
-    for n, payload in enumerate(attempts):
+    # Structured output + light reasoning. If the provider rejects those
+    # parameters: a plain request, parsed loosely.
+    payload = {
+        **base_payload,
+        "response_format": _RESPONSE_SCHEMA,
+        "reasoning": {"effort": "low", "exclude": True},
+    }
+    asked_again = False
+    while True:
         status, body = await _async_chat(hass, settings.api_key, payload)
-        if status == 400 and n + 1 < len(attempts):
+        if status == 400 and payload is not base_payload:
             _LOGGER.debug("OpenRouter rejected structured request, retrying plain: %s", body)
+            payload = base_payload
             continue
         if status >= 400:
             raise _http_error(status, body)
@@ -597,13 +604,17 @@ async def async_classify(
             _LOGGER.warning("AI sort: could not parse model answer: %.500s", text)
             raise AiSortError("bad_response", "Could not read the AI model's answer")
         assignments = _parse_assignments(parsed, len(names), groups)
+        grouped = sum(1 for v in assignments.values() if v is not None)
         _LOGGER.debug(
             "AI sort (%s, %s): %d items, %d assigned, %d grouped",
             settings.model,
             key,
             len(names),
             len(assignments),
-            sum(1 for v in assignments.values() if v is not None),
+            grouped,
         )
-        return assignments
-    raise AiSortError("bad_response", "Could not read the AI model's answer")
+        # An answer that places nothing is more likely a bad one than a list
+        # where nothing fits, so ask once more before believing it.
+        if grouped or asked_again:
+            return assignments
+        asked_again = True

@@ -20,7 +20,7 @@
  * translated default when set.
  */
 
-const CARD_VERSION = "3.11.0";
+const CARD_VERSION = "3.11.1";
 const WS_DOMAIN = "intelligent_shopping_list";
 
 const TYPE_LIST = "intelligent-shopping-list";

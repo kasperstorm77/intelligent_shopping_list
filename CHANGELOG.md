@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.11.1
+
+- **Repaired:** *Sort with AI* now and then changed nothing, because one of
+  OpenRouter's providers sometimes answered that no item fits a category. It is
+  now asked in a way that provider answers right, and once more if no item was
+  placed. An instruction you have changed yourself still works.
+
 ## 3.11.0
 
 - **Only the circle ticks an item.** A tap on the text now changes it, right

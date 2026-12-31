@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
@@ -9,6 +10,7 @@ from pytest_homeassistant.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
 
+from custom_components.intelligent_shopping_list import ai
 from custom_components.intelligent_shopping_list.const import (
     DEFAULT_AI_INSTRUCTION,
     DEFAULT_AI_MODEL,
@@ -192,6 +194,44 @@ async def test_ai_sort_only_reorders(hass, make_list, ws, openrouter) -> None:
     assert "2×" not in sent["messages"][1]["content"]
     manager = hass.data[DOMAIN]["managers"]["groceries"]
     assert [i["summary"] for i in manager.items] == ["2× Carrot", "Milk", "Mystery"]
+
+
+@pytest.mark.parametrize(
+    ("answers", "calls", "result"),
+    [
+        ([["none", "Veg"]], 1, {0: None, 1: 0}),
+        ([[None, None], ["Dairy", "none"]], 2, {0: 1, 1: None}),
+        ([["none", "none"], [None, None]], 2, {0: None, 1: None}),
+        ([400, ["Dairy", "Veg"]], 2, {0: 1, 1: 0}),
+        ([400, ["none", "none"], ["Dairy", "Veg"]], 3, {0: 1, 1: 0}),
+    ],
+)
+async def test_ai_asks_again_when_nothing_was_placed(monkeypatch, answers, calls, result) -> None:
+    sent = []
+
+    async def chat(_hass, _key, payload):
+        sent.append(payload)
+        answer = answers[len(sent) - 1]
+        if answer == 400:
+            return 400, {"error": {"message": "unsupported"}}
+        items = [{"id": n, "group": group} for n, group in enumerate(answer)]
+        return 200, {"choices": [{"message": {"content": json.dumps({"items": items})}}]}
+
+    monkeypatch.setattr(ai, "_async_chat", chat)
+    settings = ai.AiSettings.from_mapping(LEGACY)
+    assert await ai.async_classify(None, settings, "Shop", ["Milk", "Carrot"]) == result
+    assert len(sent) == calls
+    # Only the first request is structured once a provider has rejected that.
+    assert ["response_format" in p for p in sent] == [answers[0] != 400 or n == 0 for n in range(calls)]
+
+
+def test_every_instruction_says_how_to_answer_no_group() -> None:
+    for instruction in (DEFAULT_AI_INSTRUCTION, "Sort for {key}: {values}", "Just sort"):
+        text = ai.build_instruction(instruction, "Shop", ["Veg", "Dairy"])
+        assert "Veg, Dairy" in text
+        assert text.endswith('write "none" as the group, not null.\n')
+    group = ai._RESPONSE_SCHEMA["json_schema"]["schema"]["properties"]["items"]["items"]["properties"]["group"]
+    assert group == {"type": "string"}
 
 
 async def test_diagnostics(hass, hass_client, make_list, ws) -> None:
